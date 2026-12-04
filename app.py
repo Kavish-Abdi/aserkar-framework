@@ -11,6 +11,7 @@ from datetime import datetime
 import pandas as pd
 import matplotlib.pyplot as plt
 from crewai import LLM
+import weasyprint
 
 st.set_page_config(
     page_title="The A.S.E.R.K.A.R. Framework",
@@ -349,7 +350,7 @@ def render_horizon_chart(horizon_dict):
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-# --- FULL BROADSHEET NEWSPAPER HTML RENDERER ---
+# --- FULL BROADSHEET HTML + CLEAN 2-PAGE PDF GENERATOR ---
 def build_editorial_newspaper_html(
     masthead, subtitle, meta_bar, kpi_strip,
     headline, subheadline, pull_quote, body_text, takeaway_text,
@@ -359,9 +360,7 @@ def build_editorial_newspaper_html(
     chart_moves_b64, chart_sev_b64, chart_hor_b64,
     logo_b64=None,
     lead_photo_b64=None, lead_photo_caption="",
-    sec_photo_b64=None, sec_photo_caption="",
-    filename_base="ASERKAR_Weekly",
-    show_toolbar=False
+    sec_photo_b64=None, sec_photo_caption=""
 ):
     esc = html.escape
     logo_img_tag = f'<img src="data:image/png;base64,{logo_b64}" class="masthead-logo" alt="Logo" />' if logo_b64 else ""
@@ -369,15 +368,15 @@ def build_editorial_newspaper_html(
     lead_photo_block = ""
     if lead_photo_b64:
         cap = f'<div class="photo-caption">{esc(lead_photo_caption)}</div>' if lead_photo_caption.strip() else ""
-        lead_photo_block = f'<div class="story-photo-wrap"><img src="data:image/jpeg;base64,{lead_photo_b64}" class="story-photo" alt="Lead Photo" />{cap}</div>'
+        lead_photo_block = f'<div class="story-photo-wrap no-break"><img src="data:image/jpeg;base64,{lead_photo_b64}" class="story-photo" alt="Lead Photo" />{cap}</div>'
 
     sec_photo_block = ""
     if sec_photo_b64:
         cap2 = f'<div class="photo-caption">{esc(sec_photo_caption)}</div>' if sec_photo_caption.strip() else ""
-        sec_photo_block = f'<div class="sec-photo-wrap"><img src="data:image/jpeg;base64,{sec_photo_b64}" class="sec-photo" alt="Spotlight Photo" />{cap2}</div>'
+        sec_photo_block = f'<div class="sec-photo-wrap no-break"><img src="data:image/jpeg;base64,{sec_photo_b64}" class="sec-photo" alt="Spotlight Photo" />{cap2}</div>'
 
     subhead_html = f'<div class="subheadline">{esc(subheadline)}</div>' if subheadline.strip() else ""
-    quote_block = f'<blockquote class="pull-quote">“{esc(pull_quote.strip())}”</blockquote>' if pull_quote.strip() else ""
+    quote_block = f'<blockquote class="pull-quote no-break">“{esc(pull_quote.strip())}”</blockquote>' if pull_quote.strip() else ""
     paragraphs_html = "".join(f"<p>{esc(p.strip())}</p>" for p in body_text.split("\n") if p.strip())
     spotlight_paras_html = "".join(f"<p>{esc(p.strip())}</p>" for p in spotlight_body.split("\n") if p.strip())
     bites_html = "".join(f"<li>{esc(b.strip())}</li>" for b in quick_bites if b.strip())
@@ -397,268 +396,240 @@ def build_editorial_newspaper_html(
     for b in sector_briefs:
         if b.get("title") or b.get("text"):
             briefs_html += f"""
-            <div class="brief-card">
+            <div class="brief-card no-break">
                 <div class="brief-title">{esc(b.get('title', ''))}</div>
                 <p class="brief-text">{esc(b.get('text', ''))}</p>
             </div>
             """
-
-    toolbar_html = ""
-    if show_toolbar:
-        toolbar_html = """
-        <div class="toolbar">
-            <button class="dl-btn primary" onclick="window.print()">🖨️ Print / Save as Clean PDF</button>
-        </div>
-        """
 
     return f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="utf-8" />
-        <title>{esc(masthead)}</title>
-        <link href="[https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap](https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap)" rel="stylesheet">
         <style>
             * {{ box-sizing: border-box; }}
+            @page {{
+                size: A4 portrait;
+                margin: 0;
+            }}
             body {{
                 margin: 0;
-                padding: 12px 0;
-                background: {'#0F172A' if show_toolbar else 'transparent'};
-                font-family: 'Merriweather', Georgia, serif;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-            }}
-            .toolbar {{
-                width: 100%;
-                max-width: 860px;
-                display: flex;
-                gap: 10px;
-                margin-bottom: 14px;
-            }}
-            .dl-btn {{
-                flex: 1;
-                padding: 11px 16px;
-                border-radius: 6px;
-                border: 1px solid #334155;
-                background: #1E293B;
-                color: #F8FAFC;
-                font-family: sans-serif;
-                font-size: 14px;
-                font-weight: 600;
-                cursor: pointer;
-            }}
-            .dl-btn.primary {{ background: #DC2626; border-color: #DC2626; }}
-            .dl-btn:hover {{ opacity: 0.9; }}
-            @page {{
-                margin: 0;
-                size: auto;
-            }}
-            @media print {{
-                html, body {{
-                    margin: 0 !important;
-                    padding: 0 !important;
-                    background: #F4F1EA !important;
-                    -webkit-print-color-adjust: exact !important;
-                    print-color-adjust: exact !important;
-                }}
-                .toolbar {{ display: none !important; }}
-                #newsletter-canvas {{
-                    width: 100% !important;
-                    max-width: 860px !important;
-                    margin: 0 auto !important;
-                    box-shadow: none !important;
-                    padding: 28px 34px !important;
-                }}
-            }}
-            #newsletter-canvas {{
-                width: 860px;
-                background-color: #F4F1EA;
+                padding: 0;
+                background: #F4F1EA;
                 color: #111111;
-                padding: 36px 42px 30px 42px;
-                box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+                font-family: 'Liberation Serif', Georgia, 'Times New Roman', serif;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }}
+            .no-break {{
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }}
+            .page-2-start {{
+                break-before: page;
+                page-break-before: always;
+            }}
+            .sheet {{
+                width: 100%;
+                max-width: 820px;
+                margin: 0 auto;
+                background-color: #F4F1EA;
+                padding: 26px 34px;
             }}
             .masthead-row {{
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                gap: 18px;
+                gap: 16px;
                 margin-bottom: 6px;
             }}
-            .masthead-logo {{ height: 66px; width: auto; object-fit: contain; }}
+            .masthead-logo {{ height: 58px; width: auto; object-fit: contain; }}
             .masthead-text {{ text-align: center; }}
             .masthead-title {{
-                font-family: 'Playfair Display', Georgia, serif;
                 font-weight: 900;
-                font-size: 42px;
+                font-size: 36px;
                 letter-spacing: 0.5px;
-                line-height: 1.04;
+                line-height: 1.05;
                 margin: 0;
                 color: #0D0D0D;
             }}
-            .masthead-sub {{ font-size: 14px; color: #222222; margin: 5px 0 0 0; }}
+            .masthead-sub {{ font-size: 13px; color: #222222; margin: 4px 0 0 0; }}
             .meta-bar {{
                 border-top: 2px solid #1A1A1A;
                 border-bottom: 1px solid #1A1A1A;
                 text-align: center;
-                padding: 6px 0;
-                margin: 12px 0 0 0;
-                font-size: 13px;
+                padding: 5px 0;
+                margin: 10px 0 0 0;
+                font-size: 12px;
             }}
             .kpi-strip {{
                 display: flex;
                 justify-content: space-between;
                 border-bottom: 2px solid #1A1A1A;
-                padding: 7px 10px;
-                margin-bottom: 22px;
-                font-size: 11.5px;
+                padding: 6px 10px;
+                margin-bottom: 18px;
+                font-size: 11px;
                 background: #ECE8DD;
             }}
             .kpi-strip span strong {{ color: #8B1E1E; }}
-            .columns {{ display: flex; gap: 24px; align-items: stretch; }}
+            .columns {{ display: flex; gap: 22px; align-items: stretch; }}
             .col-left {{ flex: 1.72; display: flex; flex-direction: column; justify-content: space-between; }}
             .col-divider {{ width: 1.5px; background-color: #2A2A2A; }}
             .col-right {{ flex: 1; display: flex; flex-direction: column; }}
             .sec-label {{
                 font-weight: 700;
-                font-size: 12.5px;
-                letter-spacing: 0.8px;
+                font-size: 12px;
+                letter-spacing: 0.7px;
                 text-transform: uppercase;
-                margin: 0 0 10px 0;
+                margin: 0 0 8px 0;
                 color: #111111;
+                break-after: avoid;
+                page-break-after: avoid;
             }}
             .headline {{
-                font-family: 'Playfair Display', Georgia, serif;
                 font-weight: 900;
-                font-size: 36px;
-                line-height: 1.08;
-                margin: 0 0 8px 0;
+                font-size: 32px;
+                line-height: 1.1;
+                margin: 0 0 6px 0;
                 color: #0D0D0D;
+                break-after: avoid;
+                page-break-after: avoid;
             }}
             .subheadline {{
-                font-size: 13px;
+                font-size: 12.5px;
                 font-style: italic;
                 color: #333333;
-                margin: 0 0 14px 0;
-                line-height: 1.45;
+                margin: 0 0 12px 0;
+                line-height: 1.42;
             }}
-            .story-photo-wrap {{ margin: 0 0 14px 0; }}
+            .story-photo-wrap {{ margin: 0 0 12px 0; }}
             .story-photo {{
-                width: 100%;
-                height: 220px;
-                object-fit: cover;
-                border: 1.5px solid #222222;
-                display: block;
-            }}
-            .photo-caption {{ font-size: 10.5px; font-style: italic; color: #444444; margin-top: 4px; }}
-            .pull-quote {{
-                margin: 10px 0 14px 0;
-                padding: 9px 14px;
-                border-left: 3.5px solid #8B1E1E;
-                font-family: 'Playfair Display', Georgia, serif;
-                font-style: italic;
-                font-size: 16px;
-                line-height: 1.35;
-                background: #ECE8DD;
-            }}
-            .story-body p {{
-                font-size: 12px;
-                line-height: 1.62;
-                margin: 0 0 10px 0;
-                text-align: justify;
-                color: #181818;
-            }}
-            .takeaway-box {{
-                border: 1.8px solid #1A1A1A;
-                padding: 12px 15px;
-                margin-top: 10px;
-                background-color: #ECE8DD;
-            }}
-            .takeaway-box .sec-label {{ margin-bottom: 6px; }}
-            .takeaway-box p {{ font-size: 11.8px; font-style: italic; line-height: 1.52; margin: 0; }}
-            .chart-img {{ width: 100%; height: auto; display: block; margin-bottom: 10px; }}
-            .right-rule {{ border: none; border-top: 1.2px solid #2A2A2A; margin: 12px 0; }}
-            .right-list {{ list-style-type: disc; padding-left: 17px; margin: 0; }}
-            .right-list li {{ font-size: 12px; line-height: 1.46; margin-bottom: 9px; }}
-            .analytics-band {{
-                border-top: 2px solid #1A1A1A;
-                border-bottom: 1.5px solid #1A1A1A;
-                margin-top: 22px;
-                padding: 16px 0;
-                display: flex;
-                gap: 24px;
-            }}
-            .analytics-col {{ flex: 1; }}
-            .spotlight-band {{
-                margin-top: 20px;
-                padding-bottom: 18px;
-                border-bottom: 1.5px solid #1A1A1A;
-                display: flex;
-                gap: 22px;
-                align-items: flex-start;
-            }}
-            .spotlight-photo-col {{ flex: 1; }}
-            .spotlight-text-col {{ flex: 1.45; }}
-            .sec-photo {{
                 width: 100%;
                 height: 195px;
                 object-fit: cover;
                 border: 1.5px solid #222222;
                 display: block;
             }}
-            .spotlight-head {{
-                font-family: 'Playfair Display', Georgia, serif;
-                font-weight: 900;
-                font-size: 22px;
-                line-height: 1.15;
-                margin: 0 0 10px 0;
-                color: #0D0D0D;
+            .photo-caption {{ font-size: 10px; font-style: italic; color: #444444; margin-top: 3px; }}
+            .pull-quote {{
+                margin: 8px 0 12px 0;
+                padding: 8px 13px;
+                border-left: 3.5px solid #8B1E1E;
+                font-style: italic;
+                font-size: 14.5px;
+                line-height: 1.35;
+                background: #ECE8DD;
             }}
-            .spotlight-text-col p {{
-                font-size: 11.8px;
-                line-height: 1.58;
+            .story-body p {{
+                font-size: 11.5px;
+                line-height: 1.56;
                 margin: 0 0 9px 0;
                 text-align: justify;
+                color: #181818;
+                orphans: 3;
+                widows: 3;
             }}
-            .briefs-section {{ margin-top: 18px; }}
+            .takeaway-box {{
+                border: 1.8px solid #1A1A1A;
+                padding: 10px 14px;
+                margin-top: 8px;
+                background-color: #ECE8DD;
+            }}
+            .takeaway-box .sec-label {{ margin-bottom: 4px; }}
+            .takeaway-box p {{ font-size: 11.2px; font-style: italic; line-height: 1.48; margin: 0; }}
+            .chart-img {{ width: 100%; height: auto; display: block; margin-bottom: 8px; }}
+            .right-rule {{ border: none; border-top: 1.2px solid #2A2A2A; margin: 10px 0; }}
+            .right-list {{ list-style-type: disc; padding-left: 16px; margin: 0; }}
+            .right-list li {{ font-size: 11.2px; line-height: 1.42; margin-bottom: 7px; break-inside: avoid; }}
+            .page2-banner {{
+                border-top: 2px solid #1A1A1A;
+                border-bottom: 1.5px solid #1A1A1A;
+                padding: 6px 10px;
+                margin-bottom: 14px;
+                font-size: 11px;
+                display: flex;
+                justify-content: space-between;
+                background: #ECE8DD;
+            }}
+            .analytics-band {{
+                border-bottom: 1.5px solid #1A1A1A;
+                padding-bottom: 14px;
+                display: flex;
+                gap: 22px;
+            }}
+            .analytics-col {{ flex: 1; }}
+            .spotlight-band {{
+                margin-top: 14px;
+                padding-bottom: 14px;
+                border-bottom: 1.5px solid #1A1A1A;
+                display: flex;
+                gap: 20px;
+                align-items: flex-start;
+            }}
+            .spotlight-photo-col {{ flex: 1; }}
+            .spotlight-text-col {{ flex: 1.5; }}
+            .sec-photo {{
+                width: 100%;
+                height: 165px;
+                object-fit: cover;
+                border: 1.5px solid #222222;
+                display: block;
+            }}
+            .spotlight-head {{
+                font-weight: 900;
+                font-size: 19px;
+                line-height: 1.15;
+                margin: 0 0 8px 0;
+                color: #0D0D0D;
+                break-after: avoid;
+            }}
+            .spotlight-text-col p {{
+                font-size: 11.2px;
+                line-height: 1.52;
+                margin: 0 0 7px 0;
+                text-align: justify;
+                orphans: 3;
+                widows: 3;
+            }}
+            .briefs-section {{ margin-top: 14px; }}
             .briefs-grid {{
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 16px 24px;
+                gap: 12px 20px;
             }}
-            .brief-card {{ border-top: 1.5px solid #BDB8AA; padding-top: 8px; }}
+            .brief-card {{ border-top: 1.5px solid #BDB8AA; padding-top: 6px; }}
             .brief-card:last-child:nth-child(odd) {{ grid-column: 1 / -1; }}
-            .brief-title {{ font-weight: 700; font-size: 12px; text-transform: uppercase; margin-bottom: 5px; color: #8B1E1E; }}
-            .brief-text {{ font-size: 11.4px; line-height: 1.52; margin: 0; text-align: justify; color: #222222; }}
+            .brief-title {{ font-weight: 700; font-size: 11.2px; text-transform: uppercase; margin-bottom: 3px; color: #8B1E1E; }}
+            .brief-text {{ font-size: 10.8px; line-height: 1.46; margin: 0; text-align: justify; color: #222222; }}
             .playbook-band {{
-                margin-top: 20px;
+                margin-top: 14px;
                 border: 1.8px solid #1A1A1A;
                 background: #ECE8DD;
-                padding: 14px 16px;
+                padding: 11px 14px;
             }}
             .playbook-grid {{
                 display: grid;
                 grid-template-columns: 1fr 1fr 1fr;
-                gap: 16px;
-                margin-top: 8px;
+                gap: 14px;
+                margin-top: 6px;
             }}
-            .pb-col {{ border-left: 2px solid #8B1E1E; padding-left: 10px; }}
-            .pb-head {{ font-size: 11px; font-weight: 700; text-transform: uppercase; color: #8B1E1E; margin-bottom: 4px; }}
-            .pb-body {{ font-size: 11px; line-height: 1.48; margin: 0; color: #181818; }}
+            .pb-col {{ border-left: 2px solid #8B1E1E; padding-left: 9px; }}
+            .pb-head {{ font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #8B1E1E; margin-bottom: 3px; }}
+            .pb-body {{ font-size: 10.5px; line-height: 1.42; margin: 0; color: #181818; }}
             .footer {{
                 border-top: 2px solid #1A1A1A;
-                margin-top: 20px;
-                padding-top: 10px;
-                font-size: 11px;
+                margin-top: 14px;
+                padding-top: 8px;
+                font-size: 10.5px;
                 color: #1A1A1A;
             }}
         </style>
     </head>
     <body>
-        {toolbar_html}
-
-        <div id="newsletter-canvas">
-            <div class="masthead-row">
+        <div class="sheet">
+            <!-- PAGE 1: FRONT PAGE -->
+            <div class="masthead-row no-break">
                 {logo_img_tag}
                 <div class="masthead-text">
                     <h1 class="masthead-title">{esc(masthead)}</h1>
@@ -666,9 +637,9 @@ def build_editorial_newspaper_html(
                 </div>
             </div>
 
-            <div class="meta-bar">{esc(meta_bar)}</div>
+            <div class="meta-bar no-break">{esc(meta_bar)}</div>
 
-            <div class="kpi-strip">
+            <div class="kpi-strip no-break">
                 <span>RISK LEVEL: <strong>{esc(kpi_strip.get('risk_level', 'ELEVATED'))}</strong></span>
                 <span>TOP MODE: <strong>{esc(kpi_strip.get('top_mode', 'Maritime'))}</strong></span>
                 <span>PRIMARY CHOKEPOINT: <strong>{esc(kpi_strip.get('primary_chokepoint', 'Global Corridors'))}</strong></span>
@@ -685,7 +656,7 @@ def build_editorial_newspaper_html(
                         {quote_block}
                         <div class="story-body">{paragraphs_html}</div>
                     </div>
-                    <div class="takeaway-box">
+                    <div class="takeaway-box no-break">
                         <div class="sec-label">STRATEGIC TAKEAWAY</div>
                         <p>{esc(takeaway_text)}</p>
                     </div>
@@ -694,8 +665,10 @@ def build_editorial_newspaper_html(
                 <div class="col-divider"></div>
 
                 <div class="col-right">
-                    <div class="sec-label">BY THE NUMBERS — MARKET MOVES</div>
-                    <img src="data:image/png;base64,{chart_moves_b64}" class="chart-img" alt="Market Moves" />
+                    <div class="no-break">
+                        <div class="sec-label">BY THE NUMBERS — MARKET MOVES</div>
+                        <img src="data:image/png;base64,{chart_moves_b64}" class="chart-img" alt="Market Moves" />
+                    </div>
 
                     <hr class="right-rule" />
                     <div class="sec-label">QUICK BITES</div>
@@ -707,59 +680,70 @@ def build_editorial_newspaper_html(
                 </div>
             </div>
 
-            <div class="analytics-band">
-                <div class="analytics-col">
-                    <div class="sec-label">DISRUPTION SEVERITY BY MODE (1–10)</div>
-                    <img src="data:image/png;base64,{chart_sev_b64}" class="chart-img" alt="Severity Index" />
+            <!-- PAGE 2: ANALYTICS, WAR GAME DIGEST & 5-VECTOR ARCHIVE -->
+            <div class="page-2-start">
+                <div class="page2-banner no-break">
+                    <span><strong>{esc(masthead)}</strong> — INTELLIGENCE & WAR GAME DIGEST</span>
+                    <span>{esc(meta_bar)}</span>
                 </div>
-                <div class="col-divider"></div>
-                <div class="analytics-col">
-                    <div class="sec-label">IMPACT HORIZON (1M / 3M / 6M+)</div>
-                    <img src="data:image/png;base64,{chart_hor_b64}" class="chart-img" alt="Impact Horizon" />
-                </div>
-            </div>
 
-            <div class="spotlight-band">
-                <div class="spotlight-photo-col">
-                    <div class="sec-label">WAR GAME SCENARIO DIGEST</div>
-                    {sec_photo_block}
-                </div>
-                <div class="spotlight-text-col">
-                    <h3 class="spotlight-head">{esc(spotlight_title)}</h3>
-                    {spotlight_paras_html}
-                </div>
-            </div>
-
-            <div class="briefs-section">
-                <div class="sec-label">COMPLETE 5-VECTOR ARCHIVE DIGEST</div>
-                <div class="briefs-grid">{briefs_html}</div>
-            </div>
-
-            <div class="playbook-band">
-                <div class="sec-label" style="margin-bottom:4px;">EXECUTIVE MITIGATION PLAYBOOK (WAR GAME ACTION PLAN)</div>
-                <div class="playbook-grid">
-                    <div class="pb-col">
-                        <div class="pb-head">Immediate (30 Days)</div>
-                        <p class="pb-body">{esc(playbook.get('immediate_30d', ''))}</p>
+                <div class="analytics-band no-break">
+                    <div class="analytics-col">
+                        <div class="sec-label">DISRUPTION SEVERITY BY MODE (1–10)</div>
+                        <img src="data:image/png;base64,{chart_sev_b64}" class="chart-img" alt="Severity Index" />
                     </div>
-                    <div class="pb-col">
-                        <div class="pb-head">Tactical (90 Days)</div>
-                        <p class="pb-body">{esc(playbook.get('tactical_90d', ''))}</p>
-                    </div>
-                    <div class="pb-col">
-                        <div class="pb-head">Structural (180 Days)</div>
-                        <p class="pb-body">{esc(playbook.get('structural_180d', ''))}</p>
+                    <div class="col-divider"></div>
+                    <div class="analytics-col">
+                        <div class="sec-label">IMPACT HORIZON (1M / 3M / 6M+)</div>
+                        <img src="data:image/png;base64,{chart_hor_b64}" class="chart-img" alt="Impact Horizon" />
                     </div>
                 </div>
-            </div>
 
-            <div class="footer">
-                <strong>REFERENCES:</strong> {esc(references_text)}
+                <div class="spotlight-band no-break">
+                    <div class="spotlight-photo-col">
+                        <div class="sec-label">WAR GAME SCENARIO DIGEST</div>
+                        {sec_photo_block}
+                    </div>
+                    <div class="spotlight-text-col">
+                        <h3 class="spotlight-head">{esc(spotlight_title)}</h3>
+                        {spotlight_paras_html}
+                    </div>
+                </div>
+
+                <div class="briefs-section">
+                    <div class="sec-label">COMPLETE 5-VECTOR ARCHIVE DIGEST</div>
+                    <div class="briefs-grid">{briefs_html}</div>
+                </div>
+
+                <div class="playbook-band no-break">
+                    <div class="sec-label" style="margin-bottom:4px;">EXECUTIVE MITIGATION PLAYBOOK (WAR GAME ACTION PLAN)</div>
+                    <div class="playbook-grid">
+                        <div class="pb-col">
+                            <div class="pb-head">Immediate (30 Days)</div>
+                            <p class="pb-body">{esc(playbook.get('immediate_30d', ''))}</p>
+                        </div>
+                        <div class="pb-col">
+                            <div class="pb-head">Tactical (90 Days)</div>
+                            <p class="pb-body">{esc(playbook.get('tactical_90d', ''))}</p>
+                        </div>
+                        <div class="pb-col">
+                            <div class="pb-head">Structural (180 Days)</div>
+                            <p class="pb-body">{esc(playbook.get('structural_180d', ''))}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer no-break">
+                    <strong>REFERENCES:</strong> {esc(references_text)}
+                </div>
             </div>
         </div>
     </body>
     </html>
     """
+
+def render_newsletter_pdf_bytes(html_str):
+    return weasyprint.HTML(string=html_str).write_pdf()
 
 # --- LOAD DATA ---
 json_path = "data/intelligence.json"
@@ -886,7 +870,7 @@ if os.path.exists(json_path):
                             "Covers all 5 Disruption Archive categories in full",
                             "Synthesizes every War Game industry and mitigation horizon",
                             "Includes 3 live decision-grade analytics charts",
-                            "Exportable as Standalone HTML and Clean PDF"
+                            "Direct 1-click PDF export formatted cleanly across 2 pages"
                         ],
                         "watchlist": [
                             "High: Maritime Chokepoints — Rerouting and elevated charter rates",
@@ -895,7 +879,7 @@ if os.path.exists(json_path):
                             "Watch: Warehouse AI & Cyber — Expanding digital attack surface"
                         ],
                         "spotlight_title": "Cross-Industry War Game Outlook: 1 to 6 Month Exposure",
-                        "spotlight_body": "Click 'Auto-Fill Full Meta-Synthesis with AI' above to automatically condense every affected industry, duration impact, and cascading risk from your War Game Simulator into this feature.\n\nAll text remains 100% editable in the left panel before you export your final broadsheet.",
+                        "spotlight_body": "Click 'Auto-Fill Full Meta-Synthesis with AI' above to automatically condense every affected industry, duration impact, and cascading risk from your War Game Simulator into this feature.\n\nAll text remains 100% editable in the left panel before you export your final PDF.",
                         "sector_briefs": [
                             {"title": "1. Geopolitics & Trade Policy", "text": "Click Auto-Fill to synthesize all geopolitical, tariff, and customs developments from this cycle."},
                             {"title": "2. Natural Disasters & Climate", "text": "Click Auto-Fill to synthesize all weather, climate, and seasonal disruption signals from this cycle."},
@@ -1026,7 +1010,7 @@ if os.path.exists(json_path):
                     }
 
                     file_base = f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
-                    common_args = dict(
+                    newspaper_html = build_editorial_newspaper_html(
                         masthead=masthead_txt,
                         subtitle=subtitle_txt,
                         meta_bar=meta_txt,
@@ -1050,22 +1034,27 @@ if os.path.exists(json_path):
                         lead_photo_b64=lead_photo_b64,
                         lead_photo_caption=lead_cap_txt,
                         sec_photo_b64=sec_photo_b64,
-                        sec_photo_caption=sec_cap_txt,
-                        filename_base=file_base
+                        sec_photo_caption=sec_cap_txt
                     )
 
-                    preview_html = build_editorial_newspaper_html(**common_args, show_toolbar=False)
-                    download_html = build_editorial_newspaper_html(**common_args, show_toolbar=True)
+                    pdf_key = f"pdf_bytes_{selected_cycle}"
+                    if st.button("📄 Build Clean 2-Page PDF", type="primary", use_container_width=True):
+                        with st.spinner("Generating clean 2-page PDF..."):
+                            try:
+                                st.session_state[pdf_key] = render_newsletter_pdf_bytes(newspaper_html)
+                            except Exception as e:
+                                st.error(f"PDF build failed: {str(e)}")
 
-                    st.download_button(
-                        label="⬇️ Download Standalone Newsletter (.html — Open to Save Clean PDF)",
-                        data=download_html.encode("utf-8"),
-                        file_name=f"{file_base}.html",
-                        mime="text/html",
-                        type="primary",
-                        use_container_width=True
-                    )
-                    components.html(preview_html, height=2400, scrolling=True)
+                    if pdf_key in st.session_state and st.session_state[pdf_key]:
+                        st.download_button(
+                            label="⬇️ Download PDF File",
+                            data=st.session_state[pdf_key],
+                            file_name=f"{file_base}.pdf",
+                            mime="application/pdf",
+                            use_container_width=True
+                        )
+
+                    components.html(newspaper_html, height=2250, scrolling=True)
 
             # --- TAB 4: SEARCH & QUERY ---
             with tab_search:
