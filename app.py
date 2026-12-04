@@ -170,26 +170,29 @@ def fetch_url_as_b64(url):
         pass
     return None
 
-# --- AI AUTO-DRAFT FOR FULL DETAILED NEWSPAPER ---
+# --- AI SECOND-LAYER META-SYNTHESIS FOR FULL NEWSPAPER ---
 def ai_draft_newsletter(report_obj, api_key):
     master_txt = report_obj.get("master_report", "")
     wg_txt = extract_wargame_text(report_obj.get("wargame_scenario", ""))
     prompt = f"""
-    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', a deeply analytical global supply chain newspaper.
-    Read the weekly intelligence below and return STRICTLY a valid raw JSON object (no markdown fences, no commentary) with these exact keys:
+    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', a prestigious global supply chain broadsheet.
+    Your job is to perform a COMPLETE SECOND-LAYER META-SYNTHESIS of BOTH the entire Weekly Disruption Report AND the entire War Game Scenario below.
+    CRITICAL RULE: Do NOT cherry-pick just 1 or 2 stories. Every single section of the Disruption Report (all 5 categories) and every key industry/impact/mitigation from the War Game table MUST be tightly re-summarized and represented in the newsletter so zero intelligence is left behind.
+
+    Return STRICTLY a valid raw JSON object (no markdown fences, no commentary) with these exact keys:
     {{
       "risk_level": "HIGH" or "ELEVATED" or "MODERATE",
       "top_mode": "e.g. Maritime & Air Cargo",
-      "primary_chokepoint": "e.g. Strait of Hormuz / US Gulf",
+      "primary_chokepoint": "e.g. Strait of Hormuz / US Ports",
       "lead_photo_theme": "Maritime Ports" or "Rail Freight" or "Air Cargo" or "Warehouse & AI" or "Road & Cold Chain",
       "secondary_photo_theme": "Maritime Ports" or "Rail Freight" or "Air Cargo" or "Warehouse & AI" or "Road & Cold Chain",
-      "headline": "Punchy 6-9 word newspaper headline",
-      "subheadline": "1-sentence deck explaining the broader operational impact",
-      "pull_quote": "One sharp 16-22 word analytical quote capturing the week's core tension",
-      "body_paragraphs": "Four rich, detailed newspaper paragraphs separated by double newlines (\\n\\n). Include specific numbers, ports, regions, and operational consequences from the report. Total ~320-380 words.",
-      "strategic_takeaway": "2-3 sentence executive directive summarizing the core strategic posture shippers must adopt.",
+      "headline": "Punchy 6-9 word macro headline tying together the week's biggest cross-cutting theme",
+      "subheadline": "1-sentence deck summarizing the combined global impact across modes",
+      "pull_quote": "One sharp 16-22 word analytical quote capturing the week's core supply chain tension",
+      "body_paragraphs": "Four rich, information-dense newspaper paragraphs separated by double newlines (\\n\\n) (~320-380 words) synthesizing the overarching macro story connecting geopolitics, infrastructure, cold chain, and freight capacity.",
+      "strategic_takeaway": "2-3 sentence executive directive distilling the overarching posture shippers must adopt this week.",
       "quick_bites": [
-        "Sharp data-backed fact 1 (10-14 words)",
+        "Sharp data-backed fact 1 from across the report (10-14 words)",
         "Sharp data-backed fact 2 (10-14 words)",
         "Sharp data-backed fact 3 (10-14 words)",
         "Sharp data-backed fact 4 (10-14 words)",
@@ -201,18 +204,19 @@ def ai_draft_newsletter(report_obj, api_key):
         "Med: Risk name — 1-line operational reason",
         "Watch: Emerging risk — 1-line operational reason"
       ],
-      "spotlight_title": "Secondary Feature Headline (e.g. Cold Chain & Rail Resilience Under Pressure)",
-      "spotlight_body": "Two detailed paragraphs (~140-170 words) separated by double newlines (\\n\\n) diving into the second biggest operational theme or War Game scenario of the week.",
+      "spotlight_title": "War Game Digest Headline (e.g. Cross-Industry War Game Outlook: 1 to 6 Month Exposure)",
+      "spotlight_body": "Two comprehensive paragraphs (~150-180 words) separated by double newlines (\\n\\n) that re-summarize ALL affected industries and cascading supply chain impacts from the War Game Scenario table.",
       "sector_briefs": [
-        {{"title": "Geopolitics & Trade Policy", "text": "3-4 detailed sentences (~65 words) citing specific developments from this week."}},
-        {{"title": "Maritime & Rail Infrastructure", "text": "3-4 detailed sentences (~65 words) citing specific developments from this week."}},
-        {{"title": "Cold Chain & Packaged Foods", "text": "3-4 detailed sentences (~65 words) citing specific developments from this week."}},
-        {{"title": "Warehouse Automation & AI", "text": "3-4 detailed sentences (~65 words) citing specific developments from this week."}}
+        {{"title": "1. Geopolitics & Trade Policy", "text": "Tightly re-summarize EVERY key point from the Geopolitics & Trade Policy section (3-4 dense sentences, ~65-80 words)."}},
+        {{"title": "2. Natural Disasters & Climate", "text": "Tightly re-summarize EVERY key point from the Natural Disasters & Climate section (3-4 dense sentences, ~65-80 words)."}},
+        {{"title": "3. Logistics & Infrastructure", "text": "Tightly re-summarize EVERY key point from the Logistics & Infrastructure section (3-4 dense sentences, ~65-80 words)."}},
+        {{"title": "4. Labor & Economic Factors", "text": "Tightly re-summarize EVERY key point from the Labor & Economic Factors section (3-4 dense sentences, ~65-80 words)."}},
+        {{"title": "5. Public Health & Safety", "text": "Tightly re-summarize EVERY key point from the Public Health & Safety section (2-4 dense sentences, ~55-75 words)."}}
       ],
       "playbook": {{
-        "immediate_30d": "Specific 30-day operational action (2 sentences).",
-        "tactical_90d": "Specific 90-day capacity/routing action (2 sentences).",
-        "structural_180d": "Specific 180-day resilience/sourcing action (2 sentences)."
+        "immediate_30d": "Synthesize all 1-month / immediate mitigation actions from the War Game table (2 sentences).",
+        "tactical_90d": "Synthesize all 3-month / tactical mitigation actions from the War Game table (2 sentences).",
+        "structural_180d": "Synthesize all 6-month / structural mitigation actions from the War Game table (2 sentences)."
       }},
       "market_moves": [
         {{"label": "Short metric name", "value": -34}},
@@ -232,18 +236,18 @@ def ai_draft_newsletter(report_obj, api_key):
         "Medium-Term (3M)": 4,
         "Structural (6M+)": 3
       }},
-      "references": "Numbered list of 5-6 primary sources cited this week (e.g. 1. FreightWaves  2. The Loadstar  3. Supply Chain Dive  4. Railway-News)"
+      "references": "Numbered list of ALL primary publications cited across both reports (e.g. 1. FreightWaves  2. The Loadstar  3. Supply Chain Dive  4. Railway-News)"
     }}
 
     RULES:
-    - Pick DIFFERENT themes for "lead_photo_theme" and "secondary_photo_theme" so the two photos complement each other.
-    - For "market_moves", extract 4 REAL percentage changes or numeric shifts from the report.
+    - Pick DIFFERENT themes for "lead_photo_theme" and "secondary_photo_theme".
+    - For "market_moves", extract 4 REAL percentage changes or numeric shifts mentioned in the report.
     - Never use the '$' symbol; write 'USD ' instead.
 
-    WEEKLY INTELLIGENCE:
+    FULL WEEKLY DISRUPTION REPORT:
     {master_txt}
 
-    WAR GAME SCENARIO:
+    FULL WAR GAME SCENARIO:
     {wg_txt}
     """
     llm = LLM(model="gemini/gemini-3.6-flash", api_key=api_key)
@@ -567,7 +571,7 @@ def build_editorial_newspaper_html(
             .spotlight-text-col {{ flex: 1.45; }}
             .sec-photo {{
                 width: 100%;
-                height: 190px;
+                height: 195px;
                 object-fit: cover;
                 border: 1.5px solid #222222;
                 display: block;
@@ -593,6 +597,7 @@ def build_editorial_newspaper_html(
                 gap: 16px 24px;
             }}
             .brief-card {{ border-top: 1.5px solid #BDB8AA; padding-top: 8px; }}
+            .brief-card:last-child:nth-child(odd) {{ grid-column: 1 / -1; }}
             .brief-title {{ font-weight: 700; font-size: 12px; text-transform: uppercase; margin-bottom: 5px; color: #8B1E1E; }}
             .brief-text {{ font-size: 11.4px; line-height: 1.52; margin: 0; text-align: justify; color: #222222; }}
             .playbook-band {{
@@ -646,7 +651,7 @@ def build_editorial_newspaper_html(
             <div class="columns">
                 <div class="col-left">
                     <div>
-                        <div class="sec-label">MAIN STORY</div>
+                        <div class="sec-label">MAIN STORY — MACRO SYNTHESIS</div>
                         <h2 class="headline">{esc(headline)}</h2>
                         {subhead_html}
                         {lead_photo_block}
@@ -689,7 +694,7 @@ def build_editorial_newspaper_html(
 
             <div class="spotlight-band">
                 <div class="spotlight-photo-col">
-                    <div class="sec-label">CORRIDOR & WAR GAME SPOTLIGHT</div>
+                    <div class="sec-label">WAR GAME SCENARIO DIGEST</div>
                     {sec_photo_block}
                 </div>
                 <div class="spotlight-text-col">
@@ -699,7 +704,7 @@ def build_editorial_newspaper_html(
             </div>
 
             <div class="briefs-section">
-                <div class="sec-label">SECTOR INTELLIGENCE BRIEFS</div>
+                <div class="sec-label">COMPLETE 5-VECTOR ARCHIVE DIGEST</div>
                 <div class="briefs-grid">{briefs_html}</div>
             </div>
 
@@ -849,9 +854,9 @@ if os.path.exists(json_path):
 
             # --- TAB 3: NEWSLETTER STUDIO ---
             with tab_newsletter:
-                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Full Broadsheet Editorial Studio")
+                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Complete Meta-Synthesis Broadsheet")
                 latest_rep = cycles_dict[selected_cycle][0] if cycles_dict[selected_cycle] else {}
-                draft_key = f"nl_full_draft_{selected_cycle}"
+                draft_key = f"nl_meta_draft_{selected_cycle}"
 
                 if draft_key not in st.session_state:
                     raw_master = latest_rep.get("master_report", "").replace("#", "").replace("*", "")
@@ -862,35 +867,36 @@ if os.path.exists(json_path):
                         "lead_photo_theme": "Maritime Ports",
                         "secondary_photo_theme": "Rail Freight",
                         "headline": "Global Freight Enters Structural Realignment",
-                        "subheadline": "Compounding maritime rerouting, air cargo contraction, and customs compliance friction are reshaping Q4 supply chains.",
+                        "subheadline": "Compounding maritime rerouting, air cargo contraction, and customs compliance friction are reshaping global supply chains.",
                         "pull_quote": "Shippers can no longer treat chokepoint volatility as temporary; multi-modal contingency routing is now a permanent baseline.",
-                        "body_paragraphs": " ".join(raw_master.split()[:180]) if raw_master.strip() else "Click 'Auto-Fill Full Detailed Issue with AI' above to draft this broadsheet directly from your live intelligence archive.",
-                        "strategic_takeaway": "Diversify port pairings immediately, pre-book cold chain rail and air capacity, and enforce dual-carrier SLAs across high-risk corridors for the next 90 days.",
+                        "body_paragraphs": " ".join(raw_master.split()[:180]) if raw_master.strip() else "Click 'Auto-Fill Full Meta-Synthesis with AI' above to re-summarize 100% of this cycle's Disruption Archive and War Game data.",
+                        "strategic_takeaway": "Diversify port pairings immediately, pre-book cold chain rail and air capacity, and enforce dual-carrier SLAs across high-risk corridors.",
                         "quick_bites": [
-                            "Riyadh outbound air cargo capacity dropped 34% within 24 hours",
-                            "Port Houston steel import volumes surged 54% amid industrial demand",
-                            "Hi-tech air freight volumes climbed 22% YoY heading into peak season",
-                            "U.S. CBP initiated IEEPA tariff refunds for liquidated entries",
-                            "North American railcar fleets continue shrinking despite intermodal growth"
+                            "Click 'Auto-Fill Full Meta-Synthesis with AI' to populate live stats",
+                            "Covers all 5 Disruption Archive categories in full",
+                            "Synthesizes every War Game industry and mitigation horizon",
+                            "Includes 3 live decision-grade analytics charts",
+                            "Exportable in 2x HD PNG or JPG format"
                         ],
                         "watchlist": [
-                            "High: Middle East Air & Sea Corridors — Capacity squeeze raising freight rates",
-                            "High: Q4 Customs & Data Mandates — Compliance delays across US, Mexico, and EU",
-                            "Med: Cold Chain Diesel & Bellyhold — Margin pressure on perishable FMCG lanes",
-                            "Watch: Warehouse AI & Cyber Risk — Rapid automation expanding data exposure"
+                            "High: Maritime Chokepoints — Rerouting and elevated charter rates",
+                            "High: Customs & Trade Policy — Compliance delays across major corridors",
+                            "Med: Cold Chain & Fuel — Margin pressure on perishable FMCG lanes",
+                            "Watch: Warehouse AI & Cyber — Expanding digital attack surface"
                         ],
-                        "spotlight_title": "Cold Chain & Rail Corridors Absorb Spillover Pressure",
-                        "spotlight_body": "As ocean charter rates remain elevated and Middle Eastern air bellyhold capacity tightens, time-sensitive packaged food and pharmaceutical shippers are shifting volume onto intermodal rail and regional cold-storage hubs.\n\nHowever, shrinking railcar availability and rising diesel surcharges are compressing carrier margins, forcing logistics leaders to lock in forward capacity agreements well ahead of seasonal peaks.",
+                        "spotlight_title": "Cross-Industry War Game Outlook: 1 to 6 Month Exposure",
+                        "spotlight_body": "Click 'Auto-Fill Full Meta-Synthesis with AI' above to automatically condense every affected industry, duration impact, and cascading risk from your War Game Simulator into this feature.\n\nAll text remains 100% editable in the left panel before you export your final HD PNG or JPG.",
                         "sector_briefs": [
-                            {"title": "Geopolitics & Trade Policy", "text": "Cross-border trade flows face heightened compliance scrutiny as U.S. customs authorities roll out new data mandates alongside targeted IEEPA tariff reimbursements. Strategic industrial onshoring initiatives are simultaneously redrawing long-term raw material sourcing maps."},
-                            {"title": "Maritime & Rail Infrastructure", "text": "Ocean carriers continue navigating elevated charter costs and port congestion, while North American rail networks balance rising intermodal demand against a contracting active railcar fleet. Terminal dwell times require active monitoring."},
-                            {"title": "Cold Chain & Packaged Foods", "text": "Temperature-controlled supply chains are absorbing dual shocks from volatile diesel prices and abrupt air cargo contractions. FMCG producers are accelerating regional inventory buffering to protect shelf-life integrity."},
-                            {"title": "Warehouse Automation & AI", "text": "Distribution operators are deploying computer-vision yard management and automated dock analytics to combat cargo theft and labor bottlenecks, while elevating cybersecurity controls across connected warehouse systems."}
+                            {"title": "1. Geopolitics & Trade Policy", "text": "Click Auto-Fill to synthesize all geopolitical, tariff, and customs developments from this cycle."},
+                            {"title": "2. Natural Disasters & Climate", "text": "Click Auto-Fill to synthesize all weather, climate, and seasonal disruption signals from this cycle."},
+                            {"title": "3. Logistics & Infrastructure", "text": "Click Auto-Fill to synthesize all maritime, rail, road, air cargo, and warehouse infrastructure updates."},
+                            {"title": "4. Labor & Economic Factors", "text": "Click Auto-Fill to synthesize all labor, fuel, inflation, and freight rate economics from this cycle."},
+                            {"title": "5. Public Health & Safety", "text": "Click Auto-Fill to synthesize all cold chain safety, regulatory, and public health compliance updates."}
                         ],
                         "playbook": {
-                            "immediate_30d": "Audit active shipments through Middle Eastern air and maritime hubs; lock in backup air-charter or sea-air allocations.",
-                            "tactical_90d": "Pre-negotiate intermodal rail and refrigerated drayage capacity; verify customs broker readiness for updated Q4 data rules.",
-                            "structural_180d": "Diversify single-source supplier footprints and deploy real-time yard and cold-chain visibility sensors across core nodes."
+                            "immediate_30d": "Audit active shipments through high-risk hubs and secure backup carrier allocations.",
+                            "tactical_90d": "Pre-negotiate intermodal rail and refrigerated drayage capacity ahead of seasonal surges.",
+                            "structural_180d": "Diversify single-source supplier footprints and deploy end-to-end visibility sensors."
                         },
                         "market_moves": [
                             {"label": "Riyadh Air Cap.", "value": -34},
@@ -903,15 +909,15 @@ if os.path.exists(json_path):
                         "references": "1. FreightWaves  2. The Loadstar  3. Supply Chain Dive  4. Railway-News  5. Logistics Management"
                     }
 
-                if st.button("✨ Auto-Fill Full Detailed Issue with AI (From Live Cycle Data)", type="primary"):
+                if st.button("✨ Auto-Fill Full Meta-Synthesis with AI (100% Cycle Coverage)", type="primary"):
                     api_key = get_gemini_api_key()
                     if not api_key:
                         st.error("GEMINI_API_KEY not found in Streamlit Secrets.")
                     else:
-                        with st.spinner("Drafting full broadsheet, spotlight story, mitigation playbook, and 3 charts..."):
+                        with st.spinner("Re-summarizing 100% of Disruption Archive (all 5 categories) & War Game Simulator..."):
                             try:
                                 st.session_state[draft_key] = ai_draft_newsletter(latest_rep, api_key)
-                                st.success("Full detailed issue drafted from live intelligence!")
+                                st.success("Complete 5-vector meta-synthesis drafted from live intelligence!")
                                 st.rerun()
                             except Exception as e:
                                 st.error(f"Auto-draft failed: {str(e)}")
@@ -936,7 +942,7 @@ if os.path.exists(json_path):
                         body_txt = st.text_area("Main Story Body:", draft.get("body_paragraphs", ""), height=200)
                         takeaway_txt = st.text_area("Strategic Takeaway:", draft.get("strategic_takeaway", ""), height=85)
 
-                    with st.expander("2. Relevant Pictures (Lead & Spotlight)"):
+                    with st.expander("2. Relevant Pictures (Lead & War Game)"):
                         scraped_imgs = latest_rep.get("article_images", [])
                         default_lead_idx = theme_names.index(draft.get("lead_photo_theme", "Maritime Ports")) if draft.get("lead_photo_theme") in theme_names else 0
                         default_sec_idx = theme_names.index(draft.get("secondary_photo_theme", "Rail Freight")) if draft.get("secondary_photo_theme") in theme_names else 1
@@ -962,7 +968,7 @@ if os.path.exists(json_path):
                         lead_cap_txt = st.text_input("Lead Photo Caption:", lead_cap_default)
 
                         st.divider()
-                        st.markdown("**Spotlight Feature Photo**")
+                        st.markdown("**War Game Spotlight Photo**")
                         sec_theme = st.selectbox("Auto-Matched Spotlight Photo:", theme_names, index=default_sec_idx)
                         sec_photo_b64 = fetch_url_as_b64(EDITORIAL_PHOTOS[sec_theme]["url"])
                         sec_cap_default = EDITORIAL_PHOTOS[sec_theme]["caption"]
@@ -980,14 +986,14 @@ if os.path.exists(json_path):
                         while len(wls) < 4: wls.append("")
                         edited_wls = [st.text_input(f"Watchlist {i+1}:", wls[i], key=f"wl_{i}") for i in range(4)]
 
-                    with st.expander("4. Corridor Spotlight & Sector Briefs"):
-                        spot_title = st.text_input("Spotlight Title:", draft.get("spotlight_title", ""))
-                        spot_body = st.text_area("Spotlight Body:", draft.get("spotlight_body", ""), height=130)
+                    with st.expander("4. War Game Digest & All 5 Archive Categories"):
+                        spot_title = st.text_input("War Game Digest Title:", draft.get("spotlight_title", ""))
+                        spot_body = st.text_area("War Game Digest Body:", draft.get("spotlight_body", ""), height=130)
                         briefs = draft.get("sector_briefs", [])
                         edited_briefs = []
-                        for idx, b in enumerate(briefs[:4]):
-                            bt = st.text_input(f"Brief {idx+1} Title:", b.get("title", ""), key=f"bt_{idx}")
-                            bx = st.text_area(f"Brief {idx+1} Copy:", b.get("text", ""), height=75, key=f"bx_{idx}")
+                        for idx, b in enumerate(briefs[:5]):
+                            bt = st.text_input(f"Category {idx+1} Title:", b.get("title", ""), key=f"bt_{idx}")
+                            bx = st.text_area(f"Category {idx+1} Summary:", b.get("text", ""), height=80, key=f"bx_{idx}")
                             edited_briefs.append({"title": bt, "text": bx})
 
                     with st.expander("5. Mitigation Playbook & References"):
@@ -1036,7 +1042,7 @@ if os.path.exists(json_path):
                         sec_photo_caption=sec_cap_txt,
                         filename_base=f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
                     )
-                    components.html(newspaper_html, height=2250, scrolling=True)
+                    components.html(newspaper_html, height=2450, scrolling=True)
 
             # --- TAB 4: SEARCH & QUERY ---
             with tab_search:
