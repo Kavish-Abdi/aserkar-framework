@@ -700,4 +700,60 @@ if os.path.exists(json_path):
                     save_ui_config(cfg_path, st.session_state.ui_config)
                     st.rerun()
 
-                with st.
+                with st.expander("➕ Add a New News Channel"):
+                    new_name = st.text_input("Source Name", placeholder="e.g., Reuters Supply Chain")
+                    new_url = st.text_input("RSS Feed URL", placeholder="https://...")
+                    if st.button("Add Channel"):
+                        if new_name.strip() and new_url.strip():
+                            updated_channels.append({
+                                "name": new_name.strip(),
+                                "url": new_url.strip(),
+                                "enabled": True
+                            })
+                            st.session_state.ui_config["channels"] = updated_channels
+                            save_ui_config(cfg_path, st.session_state.ui_config)
+                            st.success(f"Added '{new_name.strip()}'!")
+                            st.rerun()
+                        else:
+                            st.warning("Please provide both a Source Name and an RSS Feed URL.")
+
+                st.divider()
+
+                st.subheader("🏷️ Filter Keywords")
+                current_kw_str = ", ".join(cfg.get("target_keywords", []))
+                updated_kw = st.text_area(
+                    "Keywords (comma-separated):",
+                    value=current_kw_str,
+                    height=150
+                )
+
+                btn_col1, btn_col2 = st.columns([1, 1])
+                with btn_col1:
+                    if st.button("💾 Save Configuration", type="primary"):
+                        parsed_kw = [k.strip().lower() for k in updated_kw.split(",") if k.strip()]
+                        st.session_state.ui_config = {
+                            "channels": updated_channels,
+                            "target_keywords": parsed_kw
+                        }
+                        save_ui_config(cfg_path, st.session_state.ui_config)
+                        st.success("Configuration saved! Active channels and keywords are updated.")
+
+                with btn_col2:
+                    cfg_json_str = json.dumps({
+                        "channels": updated_channels,
+                        "target_keywords": [k.strip().lower() for k in updated_kw.split(",") if k.strip()]
+                    }, indent=4)
+                    st.download_button(
+                        label="⬇️ Download config.json (for GitHub sync)",
+                        data=cfg_json_str,
+                        file_name="config.json",
+                        mime="application/json"
+                    )
+
+        else:
+            st.info("Awaiting next automated collection cycle to generate reports.")
+
+    except json.JSONDecodeError:
+        st.error("Intelligence database is corrupted or empty.")
+else:
+    st.warning("Intelligence database not found. Please run the collector script.")
