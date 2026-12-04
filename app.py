@@ -404,34 +404,11 @@ def build_editorial_newspaper_html(
             """
 
     toolbar_html = ""
-    export_script = ""
-    head_script = ""
     if show_toolbar:
-        head_script = '<script src="[https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js](https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js)"></script>'
         toolbar_html = """
         <div class="toolbar">
-            <button class="dl-btn primary" onclick="downloadImage('png')">⬇️ Save as HD PNG</button>
-            <button class="dl-btn" onclick="downloadImage('jpeg')">⬇️ Save as HD JPG</button>
-            <button class="dl-btn" onclick="window.print()">🖨️ Print / Save PDF</button>
+            <button class="dl-btn primary" onclick="window.print()">🖨️ Print / Save as Clean PDF</button>
         </div>
-        """
-        export_script = f"""
-        <script>
-            async function downloadImage(fmt) {{
-                const el = document.getElementById('newsletter-canvas');
-                const canvas = await html2canvas(el, {{
-                    scale: 2,
-                    useCORS: false,
-                    allowTaint: true,
-                    backgroundColor: '#F4F1EA'
-                }});
-                const ext = fmt === 'jpeg' ? 'jpg' : 'png';
-                const link = document.createElement('a');
-                link.download = '{esc(filename_base)}.' + ext;
-                link.href = canvas.toDataURL('image/' + fmt, 0.95);
-                link.click();
-            }}
-        </script>
         """
 
     return f"""
@@ -439,8 +416,8 @@ def build_editorial_newspaper_html(
     <html>
     <head>
         <meta charset="utf-8" />
+        <title>{esc(masthead)}</title>
         <link href="[https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap](https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap)" rel="stylesheet">
-        {head_script}
         <style>
             * {{ box-sizing: border-box; }}
             body {{
@@ -461,7 +438,7 @@ def build_editorial_newspaper_html(
             }}
             .dl-btn {{
                 flex: 1;
-                padding: 10px 16px;
+                padding: 11px 16px;
                 border-radius: 6px;
                 border: 1px solid #334155;
                 background: #1E293B;
@@ -473,10 +450,26 @@ def build_editorial_newspaper_html(
             }}
             .dl-btn.primary {{ background: #DC2626; border-color: #DC2626; }}
             .dl-btn:hover {{ opacity: 0.9; }}
+            @page {{
+                margin: 0;
+                size: auto;
+            }}
             @media print {{
+                html, body {{
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    background: #F4F1EA !important;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }}
                 .toolbar {{ display: none !important; }}
-                body {{ background: #F4F1EA !important; padding: 0; }}
-                #newsletter-canvas {{ box-shadow: none !important; }}
+                #newsletter-canvas {{
+                    width: 100% !important;
+                    max-width: 860px !important;
+                    margin: 0 auto !important;
+                    box-shadow: none !important;
+                    padding: 28px 34px !important;
+                }}
             }}
             #newsletter-canvas {{
                 width: 860px;
@@ -764,8 +757,6 @@ def build_editorial_newspaper_html(
                 <strong>REFERENCES:</strong> {esc(references_text)}
             </div>
         </div>
-
-        {export_script}
     </body>
     </html>
     """
@@ -895,7 +886,7 @@ if os.path.exists(json_path):
                             "Covers all 5 Disruption Archive categories in full",
                             "Synthesizes every War Game industry and mitigation horizon",
                             "Includes 3 live decision-grade analytics charts",
-                            "Exportable as Standalone HTML, HD PNG, JPG, or PDF"
+                            "Exportable as Standalone HTML and Clean PDF"
                         ],
                         "watchlist": [
                             "High: Maritime Chokepoints — Rerouting and elevated charter rates",
@@ -1067,7 +1058,7 @@ if os.path.exists(json_path):
                     download_html = build_editorial_newspaper_html(**common_args, show_toolbar=True)
 
                     st.download_button(
-                        label="⬇️ Download Standalone Newsletter File (.html — PNG / JPG / PDF Export)",
+                        label="⬇️ Download Standalone Newsletter (.html — Open to Save Clean PDF)",
                         data=download_html.encode("utf-8"),
                         file_name=f"{file_base}.html",
                         mime="text/html",
