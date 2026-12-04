@@ -360,7 +360,8 @@ def build_editorial_newspaper_html(
     logo_b64=None,
     lead_photo_b64=None, lead_photo_caption="",
     sec_photo_b64=None, sec_photo_caption="",
-    filename_base="ASERKAR_Weekly"
+    filename_base="ASERKAR_Weekly",
+    show_toolbar=False
 ):
     esc = html.escape
     logo_img_tag = f'<img src="data:image/png;base64,{logo_b64}" class="masthead-logo" alt="Logo" />' if logo_b64 else ""
@@ -402,19 +403,50 @@ def build_editorial_newspaper_html(
             </div>
             """
 
+    toolbar_html = ""
+    export_script = ""
+    head_script = ""
+    if show_toolbar:
+        head_script = '<script src="[https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js](https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js)"></script>'
+        toolbar_html = """
+        <div class="toolbar">
+            <button class="dl-btn primary" onclick="downloadImage('png')">⬇️ Save as HD PNG</button>
+            <button class="dl-btn" onclick="downloadImage('jpeg')">⬇️ Save as HD JPG</button>
+            <button class="dl-btn" onclick="window.print()">🖨️ Print / Save PDF</button>
+        </div>
+        """
+        export_script = f"""
+        <script>
+            async function downloadImage(fmt) {{
+                const el = document.getElementById('newsletter-canvas');
+                const canvas = await html2canvas(el, {{
+                    scale: 2,
+                    useCORS: false,
+                    allowTaint: true,
+                    backgroundColor: '#F4F1EA'
+                }});
+                const ext = fmt === 'jpeg' ? 'jpg' : 'png';
+                const link = document.createElement('a');
+                link.download = '{esc(filename_base)}.' + ext;
+                link.href = canvas.toDataURL('image/' + fmt, 0.95);
+                link.click();
+            }}
+        </script>
+        """
+
     return f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="utf-8" />
         <link href="[https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap](https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap)" rel="stylesheet">
-        <script src="[https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js](https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js)"></script>
+        {head_script}
         <style>
             * {{ box-sizing: border-box; }}
             body {{
                 margin: 0;
                 padding: 12px 0;
-                background: transparent;
+                background: {'#0F172A' if show_toolbar else 'transparent'};
                 font-family: 'Merriweather', Georgia, serif;
                 display: flex;
                 flex-direction: column;
@@ -441,6 +473,11 @@ def build_editorial_newspaper_html(
             }}
             .dl-btn.primary {{ background: #DC2626; border-color: #DC2626; }}
             .dl-btn:hover {{ opacity: 0.9; }}
+            @media print {{
+                .toolbar {{ display: none !important; }}
+                body {{ background: #F4F1EA !important; padding: 0; }}
+                #newsletter-canvas {{ box-shadow: none !important; }}
+            }}
             #newsletter-canvas {{
                 width: 860px;
                 background-color: #F4F1EA;
@@ -625,12 +662,7 @@ def build_editorial_newspaper_html(
         </style>
     </head>
     <body>
-        <div class="toolbar">
-            <button class="dl-btn primary" onclick="downloadImage('png')">🖼️ Generate & Save HD PNG</button>
-            <button class="dl-btn" onclick="downloadImage('jpeg')">🖼️ Generate & Save HD JPG</button>
-        </div>
-        <div id="export-status" style="display:none; width:100%; max-width:860px; background:#1E293B; color:#F8FAFC; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-family:sans-serif; font-size:13px; text-align:center;"></div>
-        <div id="export-output" style="display:none; width:100%; max-width:860px; margin-bottom:20px; text-align:center;"></div>
+        {toolbar_html}
 
         <div id="newsletter-canvas">
             <div class="masthead-row">
@@ -733,50 +765,7 @@ def build_editorial_newspaper_html(
             </div>
         </div>
 
-        <script>
-            async function downloadImage(fmt) {{
-                const el = document.getElementById('newsletter-canvas');
-                const status = document.getElementById('export-status');
-                const output = document.getElementById('export-output');
-
-                status.style.display = 'block';
-                status.innerHTML = '⏳ Rendering HD ' + fmt.toUpperCase() + '... please wait.';
-                output.style.display = 'none';
-
-                try {{
-                    if (typeof html2canvas === 'undefined') {{
-                        status.innerHTML = '❌ Image engine blocked by browser/network. Use the <strong>Download Standalone Newsletter File</strong> button above, open it in Chrome, and click Download there.';
-                        return;
-                    }}
-
-                    const canvas = await html2canvas(el, {{
-                        scale: 1.5,
-                        useCORS: false,
-                        allowTaint: true,
-                        logging: false,
-                        backgroundColor: '#F4F1EA'
-                    }});
-
-                    const ext = fmt === 'jpeg' ? 'jpg' : 'png';
-                    const dataUrl = canvas.toDataURL('image/' + fmt, 0.92);
-
-                    try {{
-                        const link = document.createElement('a');
-                        link.download = '{esc(filename_base)}.' + ext;
-                        link.href = dataUrl;
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                    }} catch (e) {{}}
-
-                    status.innerHTML = '✅ <strong>HD ' + ext.toUpperCase() + ' Ready!</strong> If it did not auto-download, <strong>Right-click the red-bordered image below → Save image as...</strong>';
-                    output.innerHTML = '<img src="' + dataUrl + '" style="max-width:100%; border:3px solid #DC2626; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,0.4);" />';
-                    output.style.display = 'block';
-                }} catch (err) {{
-                    status.innerHTML = '❌ Export error: ' + err.message + '. Use the Standalone HTML Download button above instead.';
-                }}
-            }}
-        </script>
+        {export_script}
     </body>
     </html>
     """
@@ -906,7 +895,7 @@ if os.path.exists(json_path):
                             "Covers all 5 Disruption Archive categories in full",
                             "Synthesizes every War Game industry and mitigation horizon",
                             "Includes 3 live decision-grade analytics charts",
-                            "Exportable in HD PNG, JPG, or Standalone HTML format"
+                            "Exportable as Standalone HTML, HD PNG, JPG, or PDF"
                         ],
                         "watchlist": [
                             "High: Maritime Chokepoints — Rerouting and elevated charter rates",
@@ -915,7 +904,7 @@ if os.path.exists(json_path):
                             "Watch: Warehouse AI & Cyber — Expanding digital attack surface"
                         ],
                         "spotlight_title": "Cross-Industry War Game Outlook: 1 to 6 Month Exposure",
-                        "spotlight_body": "Click 'Auto-Fill Full Meta-Synthesis with AI' above to automatically condense every affected industry, duration impact, and cascading risk from your War Game Simulator into this feature.\n\nAll text remains 100% editable in the left panel before you export your final HD PNG or JPG.",
+                        "spotlight_body": "Click 'Auto-Fill Full Meta-Synthesis with AI' above to automatically condense every affected industry, duration impact, and cascading risk from your War Game Simulator into this feature.\n\nAll text remains 100% editable in the left panel before you export your final broadsheet.",
                         "sector_briefs": [
                             {"title": "1. Geopolitics & Trade Policy", "text": "Click Auto-Fill to synthesize all geopolitical, tariff, and customs developments from this cycle."},
                             {"title": "2. Natural Disasters & Climate", "text": "Click Auto-Fill to synthesize all weather, climate, and seasonal disruption signals from this cycle."},
@@ -1046,7 +1035,7 @@ if os.path.exists(json_path):
                     }
 
                     file_base = f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
-                    newspaper_html = build_editorial_newspaper_html(
+                    common_args = dict(
                         masthead=masthead_txt,
                         subtitle=subtitle_txt,
                         meta_bar=meta_txt,
@@ -1074,14 +1063,18 @@ if os.path.exists(json_path):
                         filename_base=file_base
                     )
 
+                    preview_html = build_editorial_newspaper_html(**common_args, show_toolbar=False)
+                    download_html = build_editorial_newspaper_html(**common_args, show_toolbar=True)
+
                     st.download_button(
-                        label="⬇️ Download Standalone Newsletter File (.html — Guaranteed PNG/JPG/PDF Export)",
-                        data=newspaper_html.encode("utf-8"),
+                        label="⬇️ Download Standalone Newsletter File (.html — PNG / JPG / PDF Export)",
+                        data=download_html.encode("utf-8"),
                         file_name=f"{file_base}.html",
                         mime="text/html",
+                        type="primary",
                         use_container_width=True
                     )
-                    components.html(newspaper_html, height=2450, scrolling=True)
+                    components.html(preview_html, height=2400, scrolling=True)
 
             # --- TAB 4: SEARCH & QUERY ---
             with tab_search:
