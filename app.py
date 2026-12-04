@@ -6,6 +6,7 @@ import re
 import io
 import html
 import base64
+import requests
 from datetime import datetime
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -135,71 +136,177 @@ def highlight_term(text, query):
     pattern = re.compile(re.escape(query), re.IGNORECASE)
     return pattern.sub(lambda m: f"**:orange[{m.group(0)}]**", text)
 
-# --- RELEVANT GRAPH GENERATOR FOR NEWSPAPER (BASE64 PNG) ---
-def generate_editorial_chart_b64(all_reports, current_report, chart_type="Weekly Volume Trend"):
-    paper_hex = "#F4F1EA"
-    fig, ax = plt.subplots(figsize=(3.4, 2.35), dpi=200)
-    fig.patch.set_facecolor(paper_hex)
-    ax.set_facecolor(paper_hex)
+def fetch_url_as_b64(url):
+    try:
+        r = requests.get(url, timeout=8, headers={"User-Agent": "Mozilla/5.0"})
+        if r.status_code == 200 and r.content:
+            return base64.b64encode(r.content).decode()
+    except Exception:
+        pass
+    return None
 
-    if chart_type == "Weekly Volume Trend":
-        pts = []
-        for rep in reversed(all_reports[:8]):
-            dt_str = rep.get("date_collected", "")[:10]
-            count = rep.get("articles_analyzed", 0)
-            if isinstance(count, int) and dt_str:
-                try:
-                    lbl = datetime.strptime(dt_str, "%Y-%m-%d").strftime("%b %d")
-                except Exception:
-                    lbl = dt_str[5:]
-                pts.append((lbl, count))
+# --- AI AUTO-DRAFT FOR FULL NEWSLETTER + 3 CHARTS ---
+def ai_draft_newsletter(report_obj, api_key):
+    master_txt = report_obj.get("master_report", "")
+    wg_txt = extract_wargame_text(report_obj.get("wargame_scenario", ""))
+    prompt = f"""
+    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', a prestigious global supply chain newspaper.
+    Read the weekly intelligence below and return STRICTLY a valid raw JSON object (no markdown fences, no commentary) with these exact keys:
+    {{
+      "risk_level": "HIGH" or "ELEVATED" or "MODERATE",
+      "top_mode": "e.g. Maritime Ports",
+      "primary_chokepoint": "e.g. Strait of Hormuz / US Gulf",
+      "headline": "Punchy 5-8 word newspaper headline",
+      "pull_quote": "One sharp 14-20 word analytical quote summarizing the week's core tension",
+      "body_paragraphs": "Three crisp, well-written newspaper paragraphs separated by double newlines (\\n\\n). Total ~180-220 words.",
+      "strategic_takeaway": "2-sentence executive mitigation directive for the next 90 days.",
+      "quick_bites": ["Stat/fact 1 (max 8 words)", "Stat/fact 2 (max 8 words)", "Stat/fact 3 (max 8 words)"],
+      "watchlist": ["High: Top chokepoint or risk", "Med: Secondary risk", "Watch: Emerging trend"],
+      "sector_briefs": [
+        {{"title": "Geopolitics & Trade", "text": "2 crisp sentences from this week's report."}},
+        {{"title": "Maritime & Rail", "text": "2 crisp sentences from this week's report."}},
+        {{"title": "Cold Chain & FMCG", "text": "2 crisp sentences from this week's report."}},
+        {{"title": "Warehouse & AI", "text": "2 crisp sentences from this week's report."}}
+      ],
+      "market_moves": [
+        {{"label": "Short metric name (e.g. Riyadh Air Cap.)", "value": -34}},
+        {{"label": "Metric 2", "value": 22}},
+        {{"label": "Metric 3", "value": 15}},
+        {{"label": "Metric 4", "value": -12}}
+      ],
+      "severity_index": {{
+        "Maritime": 8,
+        "Rail": 6,
+        "Air Cargo": 7,
+        "Road/Drayage": 5,
+        "Cold Chain": 7
+      }},
+      "impact_horizon": {{
+        "Short-Term (1M)": 5,
+        "Medium-Term (3M)": 4,
+        "Structural (6M+)": 3
+      }},
+      "references": "Numbered list of 3-4 primary sources cited this week (e.g. 1. FreightWaves  2. The Loadstar  3. Supply Chain Dive)"
+    }}
 
-        if len(pts) >= 2:
-            labels = [p[0] for p in pts]
-            values = [p[1] for p in pts]
-            ax.plot(labels, values, color="#111111", linewidth=2.2)
-            ax.tick_params(axis="x", labelsize=7, colors="#222222", rotation=25)
-            ax.tick_params(axis="y", labelsize=7, colors="#222222")
-            ax.grid(axis="y", linestyle="-", linewidth=0.5, color="#D5D0C3")
-        else:
-            # Automatically fall back to real sector mentions from current report
-            chart_type = "Sector Risk Mentions"
+    RULES:
+    - For "market_moves", extract 4 REAL percentage changes or numeric shifts mentioned in the report. If fewer than 4 explicit percentages exist, derive realistic directional % estimates from the report's facts and label them clearly.
+    - For "severity_index", score each mode from 1 to 10 based strictly on this week's disruptions.
+    - For "impact_horizon", count how many distinct risks in the report are 1-Month, 3-Month, vs 6-Month+ structural.
+    - Never use the '$' symbol; write 'USD ' instead.
 
-    if chart_type == "Sector Risk Mentions":
-        text_blob = (current_report.get("master_report", "") + " " + extract_wargame_text(current_report.get("wargame_scenario", ""))).lower()
-        sectors = {
-            "Maritime": ["port", "maritime", "ocean", "shipping", "vessel", "container", "strait", "red sea"],
-            "Rail/Road": ["rail", "freight train", "trucking", "drayage", "intermodal", "highway"],
-            "Cold Chain": ["cold chain", "perishable", "food", "fmcg", "refrigerated", "grocery"],
-            "Geopolitics": ["tariff", "sanction", "war", "geopolit", "customs", "embargo", "trade"],
-            "Automation": ["automation", "warehouse", "ai ", "digital", "cyber", "iot"]
-        }
-        counts = {k: sum(text_blob.count(w) for w in words) for k, words in sectors.items()}
-        labels = list(counts.keys())
-        values = list(counts.values())
-        ax.barh(labels, values, color="#181818", height=0.55)
-        ax.invert_yaxis()
-        ax.tick_params(axis="x", labelsize=7, colors="#222222")
-        ax.tick_params(axis="y", labelsize=8, colors="#111111")
-        ax.grid(axis="x", linestyle="-", linewidth=0.5, color="#D5D0C3")
+    WEEKLY INTELLIGENCE:
+    {master_txt}
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_visible(False)
+    WAR GAME SCENARIO:
+    {wg_txt}
+    """
+    llm = LLM(model="gemini/gemini-3.6-flash", api_key=api_key)
+    raw = str(llm.call([{"role": "user", "content": prompt}])).strip()
+    if raw.startswith("```json"):
+        raw = raw.replace("```json", "", 1)
+    if raw.startswith("```"):
+        raw = raw.replace("```", "", 1)
+    if raw.endswith("```"):
+        raw = raw[:-3]
+    return json.loads(raw.strip())
+
+# --- 3 DECISION-GRADE EDITORIAL CHARTS (MATPLOTLIB -> BASE64) ---
+PAPER_HEX = "#F4F1EA"
+
+def render_market_moves_chart(moves_list):
+    fig, ax = plt.subplots(figsize=(3.3, 2.2), dpi=200)
+    fig.patch.set_facecolor(PAPER_HEX)
+    ax.set_facecolor(PAPER_HEX)
+
+    labels = [m["label"][:20] for m in moves_list]
+    vals = [float(m["value"]) for m in moves_list]
+    colors = ["#8B1E1E" if v < 0 else "#1B4332" for v in vals]
+
+    bars = ax.barh(labels, vals, color=colors, height=0.55)
+    ax.axvline(0, color="#222222", linewidth=1.0)
+    ax.invert_yaxis()
+    ax.grid(axis="x", linestyle="--", linewidth=0.5, color="#CFCBC0")
+    for spine in ["top", "right", "left"]:
+        ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#555555")
-    plt.tight_layout()
+    ax.tick_params(axis="both", labelsize=7.5, colors="#1A1A1A")
+    ax.set_xlabel("% Change / Shift", fontsize=7, color="#333333")
 
+    for bar, v in zip(bars, vals):
+        pad = 1.5 if v >= 0 else -1.5
+        ha = "left" if v >= 0 else "right"
+        sign = "+" if v > 0 else ""
+        ax.text(v + pad, bar.get_y() + bar.get_height() / 2, f"{sign}{v:.0f}%", va="center", ha=ha, fontsize=7, fontweight="bold", color="#111111")
+
+    plt.tight_layout()
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", facecolor=paper_hex, dpi=200)
+    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=200)
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-# --- PIXEL-PERFECT EDITORIAL NEWSPAPER HTML COMPONENT ---
+def render_severity_chart(severity_dict):
+    fig, ax = plt.subplots(figsize=(3.6, 2.1), dpi=200)
+    fig.patch.set_facecolor(PAPER_HEX)
+    ax.set_facecolor(PAPER_HEX)
+
+    modes = list(severity_dict.keys())
+    scores = [float(severity_dict[m]) for m in modes]
+    colors = ["#8B1E1E" if s >= 8 else ("#B45309" if s >= 6 else "#2D3748") for s in scores]
+
+    bars = ax.barh(modes, scores, color=colors, height=0.55)
+    ax.set_xlim(0, 10.8)
+    ax.invert_yaxis()
+    ax.grid(axis="x", linestyle="--", linewidth=0.5, color="#CFCBC0")
+    for spine in ["top", "right", "left"]:
+        ax.spines[spine].set_visible(False)
+    ax.spines["bottom"].set_color("#555555")
+    ax.tick_params(axis="both", labelsize=8, colors="#1A1A1A")
+    ax.set_xlabel("Severity Score (1–10)", fontsize=7.5, color="#333333")
+
+    for bar, s in zip(bars, scores):
+        ax.text(s + 0.25, bar.get_y() + bar.get_height() / 2, f"{s:.0f}/10", va="center", ha="left", fontsize=7.5, fontweight="bold", color="#111111")
+
+    plt.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=200)
+    plt.close(fig)
+    return base64.b64encode(buf.getvalue()).decode()
+
+def render_horizon_chart(horizon_dict):
+    fig, ax = plt.subplots(figsize=(3.6, 2.1), dpi=200)
+    fig.patch.set_facecolor(PAPER_HEX)
+    ax.set_facecolor(PAPER_HEX)
+
+    labels = list(horizon_dict.keys())
+    counts = [int(horizon_dict[k]) for k in labels]
+    colors = ["#1A1A1A", "#5C5C5C", "#8B1E1E"]
+
+    bars = ax.bar(labels, counts, color=colors[:len(labels)], width=0.5)
+    ax.grid(axis="y", linestyle="--", linewidth=0.5, color="#CFCBC0")
+    for spine in ["top", "right", "left"]:
+        ax.spines[spine].set_visible(False)
+    ax.spines["bottom"].set_color("#555555")
+    ax.tick_params(axis="x", labelsize=7.5, colors="#1A1A1A")
+    ax.tick_params(axis="y", labelsize=7.5, colors="#1A1A1A")
+    ax.set_ylabel("Active Risks", fontsize=7.5, color="#333333")
+
+    for bar, c in zip(bars, counts):
+        ax.text(bar.get_x() + bar.get_width() / 2, c + 0.15, str(c), ha="center", va="bottom", fontsize=8, fontweight="bold", color="#111111")
+
+    plt.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=200)
+    plt.close(fig)
+    return base64.b64encode(buf.getvalue()).decode()
+
+# --- FULL EDITORIAL NEWSPAPER HTML RENDERER ---
 def build_editorial_newspaper_html(
-    masthead, subtitle, meta_bar,
-    headline, body_text, takeaway_text,
-    quick_bites, watchlist_items, references_text,
-    chart_b64, logo_b64=None, photo_b64=None, photo_caption="", filename_base="ASERKAR_Weekly"
+    masthead, subtitle, meta_bar, kpi_strip,
+    headline, pull_quote, body_text, takeaway_text,
+    quick_bites, watchlist_items, sector_briefs, references_text,
+    chart_moves_b64, chart_sev_b64, chart_hor_b64,
+    logo_b64=None, photo_b64=None, photo_caption="", filename_base="ASERKAR_Weekly"
 ):
     esc = html.escape
     logo_img_tag = (
@@ -216,12 +323,9 @@ def build_editorial_newspaper_html(
         </div>
         """
 
-    paragraphs_html = "".join(
-        f"<p>{esc(p.strip())}</p>" for p in body_text.split("\n") if p.strip()
-    )
-    bites_html = "".join(
-        f"<li>{esc(b.strip())}</li>" for b in quick_bites if b.strip()
-    )
+    quote_block = f'<blockquote class="pull-quote">“{esc(pull_quote.strip())}”</blockquote>' if pull_quote.strip() else ""
+    paragraphs_html = "".join(f"<p>{esc(p.strip())}</p>" for p in body_text.split("\n") if p.strip())
+    bites_html = "".join(f"<li>{esc(b.strip())}</li>" for b in quick_bites if b.strip())
 
     watch_html = ""
     for w in watchlist_items:
@@ -234,13 +338,23 @@ def build_editorial_newspaper_html(
         else:
             watch_html += f"<li>{esc(w)}</li>"
 
+    briefs_html = ""
+    for b in sector_briefs:
+        if b.get("title") or b.get("text"):
+            briefs_html += f"""
+            <div class="brief-card">
+                <div class="brief-title">{esc(b.get('title', ''))}</div>
+                <p class="brief-text">{esc(b.get('text', ''))}</p>
+            </div>
+            """
+
     return f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="utf-8" />
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <link href="[https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap](https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap)" rel="stylesheet">
+        <script src="[https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js](https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js)"></script>
         <style>
             * {{ box-sizing: border-box; }}
             body {{
@@ -254,7 +368,7 @@ def build_editorial_newspaper_html(
             }}
             .toolbar {{
                 width: 100%;
-                max-width: 780px;
+                max-width: 820px;
                 display: flex;
                 gap: 10px;
                 margin-bottom: 14px;
@@ -270,20 +384,14 @@ def build_editorial_newspaper_html(
                 font-size: 14px;
                 font-weight: 600;
                 cursor: pointer;
-                transition: background 0.15s;
             }}
-            .dl-btn.primary {{
-                background: #DC2626;
-                border-color: #DC2626;
-            }}
-            .dl-btn:hover {{
-                opacity: 0.9;
-            }}
+            .dl-btn.primary {{ background: #DC2626; border-color: #DC2626; }}
+            .dl-btn:hover {{ opacity: 0.9; }}
             #newsletter-canvas {{
-                width: 780px;
+                width: 820px;
                 background-color: #F4F1EA;
                 color: #111111;
-                padding: 36px 40px 28px 40px;
+                padding: 34px 40px 28px 40px;
                 box-shadow: 0 8px 28px rgba(0,0,0,0.35);
             }}
             .masthead-row {{
@@ -293,14 +401,8 @@ def build_editorial_newspaper_html(
                 gap: 16px;
                 margin-bottom: 6px;
             }}
-            .masthead-logo {{
-                height: 62px;
-                width: auto;
-                object-fit: contain;
-            }}
-            .masthead-text {{
-                text-align: center;
-            }}
+            .masthead-logo {{ height: 64px; width: auto; object-fit: contain; }}
+            .masthead-text {{ text-align: center; }}
             .masthead-title {{
                 font-family: 'Playfair Display', Georgia, serif;
                 font-weight: 900;
@@ -310,124 +412,109 @@ def build_editorial_newspaper_html(
                 margin: 0;
                 color: #0D0D0D;
             }}
-            .masthead-sub {{
-                font-family: 'Merriweather', Georgia, serif;
-                font-size: 14.5px;
-                color: #222222;
-                margin: 6px 0 0 0;
-            }}
+            .masthead-sub {{ font-size: 14px; color: #222222; margin: 5px 0 0 0; }}
             .meta-bar {{
-                border-top: 1.5px solid #1A1A1A;
-                border-bottom: 1.5px solid #1A1A1A;
+                border-top: 2px solid #1A1A1A;
+                border-bottom: 1px solid #1A1A1A;
                 text-align: center;
-                padding: 7px 0;
-                margin: 14px 0 22px 0;
-                font-size: 13.5px;
+                padding: 6px 0;
+                margin: 12px 0 0 0;
+                font-size: 13px;
                 color: #1A1A1A;
             }}
-            .columns {{
+            .kpi-strip {{
                 display: flex;
-                gap: 24px;
-                align-items: stretch;
-            }}
-            .col-left {{
-                flex: 1.75;
-                display: flex;
-                flex-direction: column;
                 justify-content: space-between;
+                border-bottom: 2px solid #1A1A1A;
+                padding: 7px 6px;
+                margin-bottom: 20px;
+                font-size: 11.5px;
+                background: #ECE8DD;
+                color: #111111;
             }}
-            .col-divider {{
-                width: 1.5px;
-                background-color: #2A2A2A;
-            }}
-            .col-right {{
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-            }}
+            .kpi-strip span strong {{ color: #8B1E1E; }}
+            .columns {{ display: flex; gap: 24px; align-items: stretch; }}
+            .col-left {{ flex: 1.7; display: flex; flex-direction: column; justify-content: space-between; }}
+            .col-divider {{ width: 1.5px; background-color: #2A2A2A; }}
+            .col-right {{ flex: 1; display: flex; flex-direction: column; }}
             .sec-label {{
-                font-family: 'Merriweather', Georgia, serif;
                 font-weight: 700;
-                font-size: 13.5px;
-                letter-spacing: 0.6px;
+                font-size: 13px;
+                letter-spacing: 0.7px;
                 text-transform: uppercase;
-                margin: 0 0 12px 0;
+                margin: 0 0 10px 0;
                 color: #111111;
             }}
             .headline {{
                 font-family: 'Playfair Display', Georgia, serif;
                 font-weight: 900;
-                font-size: 38px;
+                font-size: 36px;
                 line-height: 1.08;
-                margin: 0 0 16px 0;
+                margin: 0 0 14px 0;
                 color: #0D0D0D;
             }}
-            .story-photo-wrap {{
-                margin: 0 0 14px 0;
-            }}
+            .story-photo-wrap {{ margin: 0 0 14px 0; }}
             .story-photo {{
                 width: 100%;
-                max-height: 210px;
+                max-height: 215px;
                 object-fit: cover;
                 border: 1.5px solid #222222;
                 display: block;
             }}
-            .photo-caption {{
-                font-size: 11px;
+            .photo-caption {{ font-size: 10.5px; font-style: italic; color: #444444; margin-top: 4px; }}
+            .pull-quote {{
+                margin: 10px 0 14px 0;
+                padding: 8px 14px;
+                border-left: 3.5px solid #8B1E1E;
+                font-family: 'Playfair Display', Georgia, serif;
                 font-style: italic;
-                color: #444444;
-                margin-top: 4px;
+                font-size: 16px;
+                line-height: 1.35;
+                color: #1A1A1A;
+                background: #ECE8DD;
             }}
             .story-body p {{
-                font-size: 12.8px;
-                line-height: 1.62;
-                margin: 0 0 12px 0;
+                font-size: 12.2px;
+                line-height: 1.6;
+                margin: 0 0 10px 0;
                 text-align: justify;
                 color: #181818;
             }}
             .takeaway-box {{
                 border: 1.8px solid #1A1A1A;
-                padding: 14px 16px;
-                margin-top: 14px;
-                background-color: #F4F1EA;
+                padding: 12px 15px;
+                margin-top: 10px;
+                background-color: #ECE8DD;
             }}
-            .takeaway-box .sec-label {{
-                margin-bottom: 8px;
-            }}
-            .takeaway-box p {{
-                font-size: 12.5px;
-                font-style: italic;
-                line-height: 1.55;
-                margin: 0;
-                color: #1A1A1A;
-            }}
-            .chart-img {{
-                width: 100%;
-                height: auto;
-                display: block;
-                margin-bottom: 14px;
-            }}
-            .right-rule {{
-                border: none;
-                border-top: 1.2px solid #2A2A2A;
-                margin: 14px 0;
-            }}
-            .right-list {{
-                list-style-type: disc;
-                padding-left: 18px;
-                margin: 0;
-            }}
-            .right-list li {{
-                font-size: 14px;
-                line-height: 1.45;
-                margin-bottom: 12px;
-                color: #111111;
-            }}
-            .footer {{
-                border-top: 1.5px solid #1A1A1A;
+            .takeaway-box .sec-label {{ margin-bottom: 6px; }}
+            .takeaway-box p {{ font-size: 12px; font-style: italic; line-height: 1.5; margin: 0; }}
+            .chart-img {{ width: 100%; height: auto; display: block; margin-bottom: 10px; }}
+            .right-rule {{ border: none; border-top: 1.2px solid #2A2A2A; margin: 12px 0; }}
+            .right-list {{ list-style-type: disc; padding-left: 18px; margin: 0; }}
+            .right-list li {{ font-size: 13px; line-height: 1.42; margin-bottom: 10px; }}
+            .analytics-band {{
+                border-top: 2px solid #1A1A1A;
+                border-bottom: 1.5px solid #1A1A1A;
                 margin-top: 22px;
+                padding: 16px 0;
+                display: flex;
+                gap: 24px;
+            }}
+            .analytics-col {{ flex: 1; }}
+            .briefs-section {{ margin-top: 18px; }}
+            .briefs-grid {{
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px 24px;
+            }}
+            .brief-card {{ border-top: 1px solid #BDB8AA; padding-top: 8px; }}
+            .brief-title {{ font-weight: 700; font-size: 12px; text-transform: uppercase; margin-bottom: 4px; color: #8B1E1E; }}
+            .brief-text {{ font-size: 11.5px; line-height: 1.5; margin: 0; text-align: justify; color: #222222; }}
+            .footer {{
+                border-top: 2px solid #1A1A1A;
+                margin-top: 20px;
                 padding-top: 10px;
-                font-size: 11.5px;
+                font-size: 11px;
                 color: #1A1A1A;
             }}
         </style>
@@ -449,15 +536,21 @@ def build_editorial_newspaper_html(
 
             <div class="meta-bar">{esc(meta_bar)}</div>
 
+            <div class="kpi-strip">
+                <span>RISK LEVEL: <strong>{esc(kpi_strip.get('risk_level', 'ELEVATED'))}</strong></span>
+                <span>TOP MODE: <strong>{esc(kpi_strip.get('top_mode', 'Maritime'))}</strong></span>
+                <span>PRIMARY CHOKEPOINT: <strong>{esc(kpi_strip.get('primary_chokepoint', 'Global Corridors'))}</strong></span>
+                <span>SIGNALS: <strong>{esc(str(kpi_strip.get('articles', 'N/A')))}</strong></span>
+            </div>
+
             <div class="columns">
                 <div class="col-left">
                     <div>
                         <div class="sec-label">MAIN STORY</div>
                         <h2 class="headline">{esc(headline)}</h2>
                         {photo_block}
-                        <div class="story-body">
-                            {paragraphs_html}
-                        </div>
+                        {quote_block}
+                        <div class="story-body">{paragraphs_html}</div>
                     </div>
                     <div class="takeaway-box">
                         <div class="sec-label">STRATEGIC TAKEAWAY</div>
@@ -468,21 +561,34 @@ def build_editorial_newspaper_html(
                 <div class="col-divider"></div>
 
                 <div class="col-right">
-                    <div class="sec-label">BY THE NUMBERS</div>
-                    <img src="data:image/png;base64,{chart_b64}" class="chart-img" alt="Data Chart" />
+                    <div class="sec-label">BY THE NUMBERS — MARKET MOVES</div>
+                    <img src="data:image/png;base64,{chart_moves_b64}" class="chart-img" alt="Market Moves" />
 
                     <hr class="right-rule" />
                     <div class="sec-label">QUICK BITES</div>
-                    <ul class="right-list">
-                        {bites_html}
-                    </ul>
+                    <ul class="right-list">{bites_html}</ul>
 
                     <hr class="right-rule" />
                     <div class="sec-label">WATCHLIST</div>
-                    <ul class="right-list">
-                        {watch_html}
-                    </ul>
+                    <ul class="right-list">{watch_html}</ul>
                 </div>
+            </div>
+
+            <div class="analytics-band">
+                <div class="analytics-col">
+                    <div class="sec-label">DISRUPTION SEVERITY BY MODE (1–10)</div>
+                    <img src="data:image/png;base64,{chart_sev_b64}" class="chart-img" alt="Severity Index" />
+                </div>
+                <div class="col-divider"></div>
+                <div class="analytics-col">
+                    <div class="sec-label">IMPACT HORIZON (1M / 3M / 6M+)</div>
+                    <img src="data:image/png;base64,{chart_hor_b64}" class="chart-img" alt="Impact Horizon" />
+                </div>
+            </div>
+
+            <div class="briefs-section">
+                <div class="sec-label">SECTOR INTELLIGENCE BRIEFS</div>
+                <div class="briefs-grid">{briefs_html}</div>
             </div>
 
             <div class="footer">
@@ -550,7 +656,6 @@ if os.path.exists(json_path):
             # --- TAB 1: DISRUPTION ARCHIVE ---
             with tab_archive:
                 st.markdown("#### Macro-level intelligence tracking critical disruption vectors.")
-
                 chart_rows = [
                     {"Date": r.get("date_collected", "")[:10], "Articles Analyzed": r.get("articles_analyzed", 0)}
                     for r in reversed(data[:12])
@@ -612,74 +717,144 @@ if os.path.exists(json_path):
                                 st.markdown(wargame_data.get("references", ""))
                     st.write("")
 
-            # --- TAB 3: NEWSLETTER STUDIO (PIXEL-PERFECT EDITORIAL NEWSPAPER) ---
+            # --- TAB 3: NEWSLETTER STUDIO ---
             with tab_newsletter:
-                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Editorial Newspaper Studio")
-                st.caption("Edit your copy, pick a live data graph, optionally upload a relevant news photo, and click Download HD PNG or JPG.")
-
+                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Full Editorial Studio")
                 latest_rep = cycles_dict[selected_cycle][0] if cycles_dict[selected_cycle] else {}
-                raw_master = latest_rep.get("master_report", "").replace("#", "").replace("*", "")
-                default_body = " ".join(raw_master.split()[:110]) if raw_master.strip() else (
-                    "Global freight corridors face compounding pressures as maritime rerouting, "
-                    "rail intermodal bottlenecks, and cold chain compliance mandates converge across key trade lanes."
-                )
+                draft_key = f"nl_draft_{selected_cycle}"
 
-                col_edit, col_prev = st.columns([1.15, 2])
+                if draft_key not in st.session_state:
+                    raw_master = latest_rep.get("master_report", "").replace("#", "").replace("*", "")
+                    st.session_state[draft_key] = {
+                        "risk_level": "ELEVATED",
+                        "top_mode": "Maritime & Air",
+                        "primary_chokepoint": "Middle East / US Ports",
+                        "headline": "Global Freight Enters Structural Realignment",
+                        "pull_quote": "Compounding port friction and capacity shifts are forcing shippers to redesign routing playbooks.",
+                        "body_paragraphs": " ".join(raw_master.split()[:130]) if raw_master.strip() else "Click 'Auto-Fill Full Issue with AI' above to draft this issue directly from your live intelligence archive.",
+                        "strategic_takeaway": "Diversify port pairings, pre-book cold chain capacity, and activate multi-carrier contingency routing for the next 90 days.",
+                        "quick_bites": ["Riyadh air cargo capacity -34%", "Port Houston steel +54%", "Hi-tech air cargo +22% YoY"],
+                        "watchlist": ["High: Maritime Chokepoints", "Med: Drayage Capacity", "Watch: Cold Chain Compliance"],
+                        "sector_briefs": [
+                            {"title": "Geopolitics & Trade", "text": "Tariff shifts and customs compliance updates continue to reshape cross-border routing."},
+                            {"title": "Maritime & Rail", "text": "Ocean charter rates and intermodal railcar tightness remain key cost drivers."},
+                            {"title": "Cold Chain & FMCG", "text": "Fuel volatility and air bellyhold constraints are pressuring perishable transit times."},
+                            {"title": "Warehouse & AI", "text": "Operators are accelerating dock automation while tightening supply chain data security."}
+                        ],
+                        "market_moves": [
+                            {"label": "Riyadh Air Cap.", "value": -34},
+                            {"label": "Houston Steel", "value": 54},
+                            {"label": "Hi-Tech Air", "value": 22},
+                            {"label": "Railcar Fleet", "value": -8}
+                        ],
+                        "severity_index": {"Maritime": 8, "Rail": 6, "Air Cargo": 8, "Road/Drayage": 5, "Cold Chain": 7},
+                        "impact_horizon": {"Short-Term (1M)": 5, "Medium-Term (3M)": 4, "Structural (6M+)": 3},
+                        "references": "1. FreightWaves  2. The Loadstar  3. Supply Chain Dive"
+                    }
+
+                if st.button("✨ Auto-Fill Full Issue with AI (From Live Cycle Data)", type="primary"):
+                    api_key = get_gemini_api_key()
+                    if not api_key:
+                        st.error("GEMINI_API_KEY not found in Streamlit Secrets.")
+                    else:
+                        with st.spinner("Drafting full newspaper, sector briefs, and 3 decision-grade charts..."):
+                            try:
+                                st.session_state[draft_key] = ai_draft_newsletter(latest_rep, api_key)
+                                st.success("Issue auto-drafted from live intelligence!")
+                                st.rerun()
+                            except Exception as e:
+                                st.error(f"Auto-draft failed: {str(e)}")
+
+                draft = st.session_state[draft_key]
+
+                col_edit, col_prev = st.columns([1.1, 2])
                 with col_edit:
-                    st.subheader("✏️ Edit Newspaper")
+                    st.subheader("✏️ Edit Issue")
                     masthead_txt = st.text_input("Masthead:", "THE A.S.E.R.K.A.R. WEEKLY")
                     subtitle_txt = st.text_input("Subtitle:", "Anticipatory Supply-chain Engine for Risk & Automated Resilience")
-                    meta_txt = st.text_input("Edition Bar:", f"Vol. 1, No. 12 | Weekly Edition | {selected_cycle}")
+                    meta_txt = st.text_input("Edition Bar:", f"Vol. 1 | Weekly Edition | {selected_cycle}")
 
-                    st.divider()
-                    headline_txt = st.text_input("Main Story Headline:", "Global Freight Enters Structural Realignment")
-                    uploaded_photo = st.file_uploader("Upload Relevant News Picture (Optional):", type=["png", "jpg", "jpeg"])
-                    photo_cap_txt = st.text_input("Photo Caption:", "Container congestion and rerouting pressures at key maritime hubs.")
-                    body_txt = st.text_area("Main Story Body (separate paragraphs with Enter):", default_body, height=170)
-                    takeaway_txt = st.text_area(
-                        "Strategic Takeaway:",
-                        "Diversify port pairings, pre-book cold chain rail capacity, and activate multi-carrier contingency routing for the next 90 days.",
-                        height=90
-                    )
+                    with st.expander("1. Executive KPI Strip & Lead Story", expanded=True):
+                        kpi_risk = st.text_input("Risk Level:", draft.get("risk_level", "ELEVATED"))
+                        kpi_mode = st.text_input("Top Mode:", draft.get("top_mode", "Maritime"))
+                        kpi_choke = st.text_input("Primary Chokepoint:", draft.get("primary_chokepoint", "Global"))
+                        headline_txt = st.text_input("Headline:", draft.get("headline", ""))
+                        quote_txt = st.text_input("Pull Quote:", draft.get("pull_quote", ""))
+                        body_txt = st.text_area("Main Story Body:", draft.get("body_paragraphs", ""), height=170)
+                        takeaway_txt = st.text_area("Strategic Takeaway:", draft.get("strategic_takeaway", ""), height=85)
 
-                    st.divider()
-                    chart_choice = st.radio(
-                        "BY THE NUMBERS Graph:",
-                        ["Weekly Volume Trend", "Sector Risk Mentions"],
-                        horizontal=True
-                    )
-                    st.write("**Quick Bites**")
-                    qb1 = st.text_input("Quick Bite 1:", "Port Houston steel +54%")
-                    qb2 = st.text_input("Quick Bite 2:", "Hi-tech air cargo +22% YoY")
-                    qb3 = st.text_input("Quick Bite 3:", "Diesel jumps 10c/gal")
+                    with st.expander("2. News Picture (Auto-Scraped or Upload)"):
+                        scraped_imgs = latest_rep.get("article_images", [])
+                        photo_b64 = None
+                        photo_cap_txt = ""
+                        if scraped_imgs:
+                            img_options = ["None"] + [f"{im['source']}: {im['title']}" for im in scraped_imgs]
+                            chosen_idx = st.selectbox("Pick Auto-Scraped RSS Photo:", range(len(img_options)), format_func=lambda i: img_options[i])
+                            if chosen_idx > 0:
+                                sel_img = scraped_imgs[chosen_idx - 1]
+                                photo_b64 = fetch_url_as_b64(sel_img["url"])
+                                photo_cap_txt = f"Photo: {sel_img['title']} ({sel_img['source']})"
+                        uploaded_photo = st.file_uploader("Or Upload Custom Photo:", type=["png", "jpg", "jpeg"])
+                        if uploaded_photo:
+                            photo_b64 = base64.b64encode(uploaded_photo.getvalue()).decode()
+                        photo_cap_txt = st.text_input("Photo Caption:", photo_cap_txt)
 
-                    st.write("**Watchlist**")
-                    wl1 = st.text_input("Watchlist 1:", "High: Maritime Chokepoints")
-                    wl2 = st.text_input("Watchlist 2:", "Med: Drayage Capacity")
+                    with st.expander("3. Right Column (Quick Bites & Watchlist)"):
+                        qbs = draft.get("quick_bites", ["", "", ""])
+                        while len(qbs) < 3: qbs.append("")
+                        qb1 = st.text_input("Quick Bite 1:", qbs[0])
+                        qb2 = st.text_input("Quick Bite 2:", qbs[1])
+                        qb3 = st.text_input("Quick Bite 3:", qbs[2])
 
-                    ref_txt = st.text_input("References Footer:", "1. FreightWaves  2. The Loadstar  3. Supply Chain Dive")
+                        wls = draft.get("watchlist", ["", "", ""])
+                        while len(wls) < 3: wls.append("")
+                        wl1 = st.text_input("Watchlist 1:", wls[0])
+                        wl2 = st.text_input("Watchlist 2:", wls[1])
+                        wl3 = st.text_input("Watchlist 3:", wls[2])
+
+                    with st.expander("4. Sector Briefs & References"):
+                        briefs = draft.get("sector_briefs", [])
+                        edited_briefs = []
+                        for idx, b in enumerate(briefs[:4]):
+                            bt = st.text_input(f"Brief {idx+1} Title:", b.get("title", ""), key=f"bt_{idx}")
+                            bx = st.text_area(f"Brief {idx+1} Copy:", b.get("text", ""), height=68, key=f"bx_{idx}")
+                            edited_briefs.append({"title": bt, "text": bx})
+                        ref_txt = st.text_input("References Footer:", draft.get("references", ""))
 
                 with col_prev:
-                    chart_b64 = generate_editorial_chart_b64(data, latest_rep, chart_choice)
-                    photo_b64 = base64.b64encode(uploaded_photo.getvalue()).decode() if uploaded_photo else None
+                    chart_moves_b64 = render_market_moves_chart(draft.get("market_moves", []))
+                    chart_sev_b64 = render_severity_chart(draft.get("severity_index", {}))
+                    chart_hor_b64 = render_horizon_chart(draft.get("impact_horizon", {}))
+
+                    kpi_data = {
+                        "risk_level": kpi_risk,
+                        "top_mode": kpi_mode,
+                        "primary_chokepoint": kpi_choke,
+                        "articles": latest_rep.get("articles_analyzed", "N/A")
+                    }
 
                     newspaper_html = build_editorial_newspaper_html(
                         masthead=masthead_txt,
                         subtitle=subtitle_txt,
                         meta_bar=meta_txt,
+                        kpi_strip=kpi_data,
                         headline=headline_txt,
+                        pull_quote=quote_txt,
                         body_text=body_txt,
                         takeaway_text=takeaway_txt,
                         quick_bites=[qb1, qb2, qb3],
-                        watchlist_items=[wl1, wl2],
+                        watchlist_items=[wl1, wl2, wl3],
+                        sector_briefs=edited_briefs,
                         references_text=ref_txt,
-                        chart_b64=chart_b64,
+                        chart_moves_b64=chart_moves_b64,
+                        chart_sev_b64=chart_sev_b64,
+                        chart_hor_b64=chart_hor_b64,
                         logo_b64=logo_base64,
                         photo_b64=photo_b64,
                         photo_caption=photo_cap_txt,
                         filename_base=f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
                     )
-                    components.html(newspaper_html, height=1200, scrolling=True)
+                    components.html(newspaper_html, height=1650, scrolling=True)
 
             # --- TAB 4: SEARCH & QUERY ---
             with tab_search:
@@ -689,10 +864,7 @@ if os.path.exists(json_path):
                 st.subheader("1. Instant Keyword Search")
                 s_col1, s_col2, s_col3 = st.columns([2, 1, 1])
                 with s_col1:
-                    kw_query = st.text_input(
-                        "Search keyword or phrase:",
-                        placeholder="e.g., Hormuz, cold chain, drayage, rail, tariffs..."
-                    )
+                    kw_query = st.text_input("Search keyword or phrase:", placeholder="e.g., Hormuz, cold chain, drayage, rail, tariffs...")
                 with s_col2:
                     scope_cycle = st.selectbox("Cycle Scope:", ["All Cycles"] + available_cycles)
                 with s_col3:
@@ -701,44 +873,32 @@ if os.path.exists(json_path):
                 if kw_query.strip():
                     target_reports = data if scope_cycle == "All Cycles" else cycles_dict[scope_cycle]
                     match_count = 0
-
                     for rep in target_reports:
                         rep_date = rep.get("date_collected", "Unknown Date")
                         matched_lines = []
-
                         if scope_section in ("Both", "Disruption Archive"):
                             master_txt = rep.get("master_report", "").replace("$", "USD ")
                             for line in master_txt.splitlines():
                                 if kw_query.lower() in line.lower() and line.strip():
                                     matched_lines.append(("Disruption Report", line.strip()))
-
                         if scope_section in ("Both", "War Game Simulator"):
                             wg_txt = extract_wargame_text(rep.get("wargame_scenario", "")).replace("$", "USD ")
                             for line in wg_txt.splitlines():
                                 if kw_query.lower() in line.lower() and line.strip():
                                     matched_lines.append(("War Game", line.strip()))
-
                         if matched_lines:
                             match_count += len(matched_lines)
                             with st.expander(f"📅 {rep_date} — {len(matched_lines)} match(es)", expanded=True):
                                 for sec_label, line in matched_lines:
                                     st.markdown(f"**[{sec_label}]** {highlight_term(line, kw_query)}")
-
                     if match_count == 0:
                         st.info(f"No matches found for '{kw_query}' in selected scope.")
 
                 st.divider()
 
                 st.subheader("2. Ask AI (Natural-Language Archive Query)")
-                ai_question = st.text_input(
-                    "Ask a question across your archived intelligence:",
-                    placeholder="e.g., Summarize all cold chain risks and mitigation strategies reported so far."
-                )
-                ai_scope = st.radio(
-                    "AI Context Scope:",
-                    ["Selected Cycle Only", "Latest 5 Reports (Cross-Cycle)"],
-                    horizontal=True
-                )
+                ai_question = st.text_input("Ask a question across your archived intelligence:", placeholder="e.g., Summarize all cold chain risks and mitigation strategies reported so far.")
+                ai_scope = st.radio("AI Context Scope:", ["Selected Cycle Only", "Latest 5 Reports (Cross-Cycle)"], horizontal=True)
 
                 if st.button("Ask A.S.E.R.K.A.R. AI", type="primary"):
                     if not ai_question.strip():
@@ -746,7 +906,7 @@ if os.path.exists(json_path):
                     else:
                         api_key = get_gemini_api_key()
                         if not api_key:
-                            st.error("GEMINI_API_KEY not found. Add `GEMINI_API_KEY = \"your-key\"` in Streamlit secrets to engage.")
+                            st.error("GEMINI_API_KEY not found in Streamlit Secrets.")
                         else:
                             with st.spinner("Analyzing intelligence archive..."):
                                 context_reports = cycles_dict[selected_cycle] if ai_scope == "Selected Cycle Only" else data[:5]
@@ -756,13 +916,11 @@ if os.path.exists(json_path):
                                     master_txt = rep.get("master_report", "")
                                     wg_txt = extract_wargame_text(rep.get("wargame_scenario", ""))
                                     context_blocks.append(f"=== REPORT DATE: {rep_date} ===\n[DISRUPTION REPORT]\n{master_txt}\n\n[WAR GAME SCENARIO]\n{wg_txt}")
-
                                 full_context = "\n\n".join(context_blocks)
                                 query_prompt = f"""
                                 You are the analytical assistant for the A.S.E.R.K.A.R. Supply Chain Intelligence Framework.
                                 Answer the user's question strictly using the archived reports provided below.
                                 Cite the exact report date and original news source whenever referencing a fact.
-                                If the archive does not contain the requested info, state so clearly.
 
                                 USER QUESTION:
                                 {ai_question}
@@ -785,9 +943,8 @@ if os.path.exists(json_path):
 
                 cfg = st.session_state.ui_config
                 channels = cfg.get("channels", [])
-
-                st.subheader("📡 Monitored News Channels")
                 active_count = sum(1 for ch in channels if ch.get("enabled", True))
+                st.subheader("📡 Monitored News Channels")
                 st.caption(f"**{active_count} of {len(channels)} channels currently enabled**")
 
                 updated_channels = []
@@ -796,27 +953,16 @@ if os.path.exists(json_path):
                 for idx, ch in enumerate(channels):
                     c_toggle, c_url, c_del = st.columns([2, 4, 0.7])
                     with c_toggle:
-                        is_on = st.toggle(
-                            ch.get("name", f"Channel {idx+1}"),
-                            value=ch.get("enabled", True),
-                            key=f"ch_toggle_{idx}"
-                        )
+                        is_on = st.toggle(ch.get("name", f"Channel {idx+1}"), value=ch.get("enabled", True), key=f"ch_toggle_{idx}")
                     with c_url:
                         st.caption(ch.get("url", ""))
                     with c_del:
                         if st.button("🗑️", key=f"ch_del_{idx}", help="Remove this channel"):
                             indices_to_delete.add(idx)
-
-                    updated_channels.append({
-                        "name": ch.get("name", f"Channel {idx+1}"),
-                        "url": ch.get("url", ""),
-                        "enabled": is_on
-                    })
+                    updated_channels.append({"name": ch.get("name", f"Channel {idx+1}"), "url": ch.get("url", ""), "enabled": is_on})
 
                 if indices_to_delete:
-                    st.session_state.ui_config["channels"] = [
-                        ch for i, ch in enumerate(updated_channels) if i not in indices_to_delete
-                    ]
+                    st.session_state.ui_config["channels"] = [ch for i, ch in enumerate(updated_channels) if i not in indices_to_delete]
                     save_ui_config(cfg_path, st.session_state.ui_config)
                     st.rerun()
 
@@ -825,11 +971,7 @@ if os.path.exists(json_path):
                     new_url = st.text_input("RSS Feed URL", placeholder="https://...")
                     if st.button("Add Channel"):
                         if new_name.strip() and new_url.strip():
-                            updated_channels.append({
-                                "name": new_name.strip(),
-                                "url": new_url.strip(),
-                                "enabled": True
-                            })
+                            updated_channels.append({"name": new_name.strip(), "url": new_url.strip(), "enabled": True})
                             st.session_state.ui_config["channels"] = updated_channels
                             save_ui_config(cfg_path, st.session_state.ui_config)
                             st.success(f"Added '{new_name.strip()}'!")
@@ -838,23 +980,15 @@ if os.path.exists(json_path):
                             st.warning("Please provide both a Source Name and an RSS Feed URL.")
 
                 st.divider()
-
                 st.subheader("🏷️ Filter Keywords")
                 current_kw_str = ", ".join(cfg.get("target_keywords", []))
-                updated_kw = st.text_area(
-                    "Keywords (comma-separated):",
-                    value=current_kw_str,
-                    height=150
-                )
+                updated_kw = st.text_area("Keywords (comma-separated):", value=current_kw_str, height=150)
 
                 btn_col1, btn_col2 = st.columns([1, 1])
                 with btn_col1:
                     if st.button("💾 Save Configuration", type="primary"):
                         parsed_kw = [k.strip().lower() for k in updated_kw.split(",") if k.strip()]
-                        st.session_state.ui_config = {
-                            "channels": updated_channels,
-                            "target_keywords": parsed_kw
-                        }
+                        st.session_state.ui_config = {"channels": updated_channels, "target_keywords": parsed_kw}
                         save_ui_config(cfg_path, st.session_state.ui_config)
                         st.success("Configuration saved! Active channels and keywords are updated.")
 
