@@ -408,12 +408,12 @@ def build_editorial_newspaper_html(
     <head>
         <meta charset="utf-8" />
         <link href="[https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap](https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap)" rel="stylesheet">
-        <script src="[https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js](https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js)"></script>
+        <script src="[https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js](https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js)"></script>
         <style>
             * {{ box-sizing: border-box; }}
             body {{
                 margin: 0;
-                padding: 0;
+                padding: 12px 0;
                 background: transparent;
                 font-family: 'Merriweather', Georgia, serif;
                 display: flex;
@@ -734,38 +734,47 @@ def build_editorial_newspaper_html(
         </div>
 
         <script>
-            function downloadImage(fmt) {{
+            async function downloadImage(fmt) {{
                 const el = document.getElementById('newsletter-canvas');
                 const status = document.getElementById('export-status');
                 const output = document.getElementById('export-output');
 
                 status.style.display = 'block';
-                status.innerHTML = '⏳ Rendering 2x HD ' + fmt.toUpperCase() + '... please wait 2 seconds.';
+                status.innerHTML = '⏳ Rendering HD ' + fmt.toUpperCase() + '... please wait.';
                 output.style.display = 'none';
 
-                html2canvas(el, {{
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#F4F1EA'
-                }}).then(canvas => {{
+                try {{
+                    if (typeof html2canvas === 'undefined') {{
+                        status.innerHTML = '❌ Image engine blocked by browser/network. Use the <strong>Download Standalone Newsletter File</strong> button above, open it in Chrome, and click Download there.';
+                        return;
+                    }}
+
+                    const canvas = await html2canvas(el, {{
+                        scale: 1.5,
+                        useCORS: false,
+                        allowTaint: true,
+                        logging: false,
+                        backgroundColor: '#F4F1EA'
+                    }});
+
                     const ext = fmt === 'jpeg' ? 'jpg' : 'png';
-                    const dataUrl = canvas.toDataURL('image/' + fmt, 0.95);
+                    const dataUrl = canvas.toDataURL('image/' + fmt, 0.92);
 
-                    // 1. Attempt direct download
-                    const link = document.createElement('a');
-                    link.download = '{esc(filename_base)}.' + ext;
-                    link.href = dataUrl;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
+                    try {{
+                        const link = document.createElement('a');
+                        link.download = '{esc(filename_base)}.' + ext;
+                        link.href = dataUrl;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }} catch (e) {{}}
 
-                    // 2. Always show the rendered HD image for guaranteed right-click save
-                    status.innerHTML = '✅ <strong>HD ' + ext.toUpperCase() + ' Ready!</strong> If your browser blocked the auto-download, <strong>Right-click the image below → Save image as...</strong>';
+                    status.innerHTML = '✅ <strong>HD ' + ext.toUpperCase() + ' Ready!</strong> If it did not auto-download, <strong>Right-click the red-bordered image below → Save image as...</strong>';
                     output.innerHTML = '<img src="' + dataUrl + '" style="max-width:100%; border:3px solid #DC2626; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,0.4);" />';
                     output.style.display = 'block';
-                }}).catch(err => {{
-                    status.innerHTML = '❌ Export error: ' + err.message;
-                }});
+                }} catch (err) {{
+                    status.innerHTML = '❌ Export error: ' + err.message + '. Use the Standalone HTML Download button above instead.';
+                }}
             }}
         </script>
     </body>
@@ -897,7 +906,7 @@ if os.path.exists(json_path):
                             "Covers all 5 Disruption Archive categories in full",
                             "Synthesizes every War Game industry and mitigation horizon",
                             "Includes 3 live decision-grade analytics charts",
-                            "Exportable in 2x HD PNG or JPG format"
+                            "Exportable in HD PNG, JPG, or Standalone HTML format"
                         ],
                         "watchlist": [
                             "High: Maritime Chokepoints — Rerouting and elevated charter rates",
@@ -1036,6 +1045,7 @@ if os.path.exists(json_path):
                         "articles": latest_rep.get("articles_analyzed", "N/A")
                     }
 
+                    file_base = f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
                     newspaper_html = build_editorial_newspaper_html(
                         masthead=masthead_txt,
                         subtitle=subtitle_txt,
@@ -1061,7 +1071,15 @@ if os.path.exists(json_path):
                         lead_photo_caption=lead_cap_txt,
                         sec_photo_b64=sec_photo_b64,
                         sec_photo_caption=sec_cap_txt,
-                        filename_base=f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
+                        filename_base=file_base
+                    )
+
+                    st.download_button(
+                        label="⬇️ Download Standalone Newsletter File (.html — Guaranteed PNG/JPG/PDF Export)",
+                        data=newspaper_html.encode("utf-8"),
+                        file_name=f"{file_base}.html",
+                        mime="text/html",
+                        use_container_width=True
                     )
                     components.html(newspaper_html, height=2450, scrolling=True)
 
