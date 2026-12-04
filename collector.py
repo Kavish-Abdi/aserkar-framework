@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import time
 import feedparser
@@ -44,7 +45,6 @@ def load_config():
         try:
             with open(CONFIG_PATH, "r") as f:
                 cfg = json.load(f)
-            # Migrate old rss_urls format automatically if present
             if "channels" not in cfg and "rss_urls" in cfg:
                 cfg["channels"] = [
                     {"name": f"Channel {i+1}", "url": url, "enabled": True}
@@ -63,6 +63,25 @@ def load_config():
     }
 
 config = load_config()
+
+def extract_entry_image(entry):
+    if hasattr(entry, "media_content") and entry.media_content:
+        for m in entry.media_content:
+            if m.get("url"):
+                return m["url"]
+    if hasattr(entry, "media_thumbnail") and entry.media_thumbnail:
+        for m in entry.media_thumbnail:
+            if m.get("url"):
+                return m["url"]
+    if hasattr(entry, "enclosures") and entry.enclosures:
+        for enc in entry.enclosures:
+            if enc.get("href") and "image" in enc.get("type", "image"):
+                return enc["href"]
+    summary = entry.get("summary") or entry.get("description") or ""
+    match = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', summary)
+    if match:
+        return match.group(1)
+    return None
 
 def is_published_in_window(entry, days=8):
     parsed_time = getattr(entry, "published_parsed", None) or getattr(entry, "updated_parsed", None)
@@ -130,9 +149,10 @@ def gather_and_synthesize():
     channels = config.get("channels", [])
     active_channels = [ch for ch in channels if ch.get("enabled", True)]
 
-    print(f"Gathering macro intelligence batch from {len(active_channels)} active channels (out of {len(channels)} total)...")
+    print(f"Gathering macro intelligence batch from {len(active_channels)} active channels...")
     master_text_batch = ""
     total_articles = 0
+    article_images = []
 
     for ch in active_channels:
         rss = ch.get("url", "").strip()
@@ -151,7 +171,15 @@ def gather_and_synthesize():
                 master_text_batch += f"Source: {source_name}\nArticle Title: \"{clean_title}\"\nPublished Date: {pub_date}\nSummary: {summary}\n\n"
                 total_articles += 1
 
-    print(f"Total relevant articles captured for this cycle: {total_articles}")
+                img_url = extract_entry_image(entry)
+                if img_url and len(article_images) < 12:
+                    article_images.append({
+                        "title": clean_title[:85],
+                        "source": source_name,
+                        "url": img_url
+                    })
+
+    print(f"Total relevant articles captured: {total_articles} | Images captured: {len(article_images)}")
 
     if not master_text_batch.strip():
         print("No relevant articles identified within the current cycle window.")
@@ -181,6 +209,7 @@ def gather_and_synthesize():
     new_report = {
         "date_collected": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "articles_analyzed": total_articles,
+        "article_images": article_images,
         "master_report": weekly_report_md,
         "wargame_scenario": wargame_report_data
     }
