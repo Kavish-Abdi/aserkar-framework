@@ -1,15 +1,15 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import json
 import os
 import re
 import io
+import html
 import base64
-import textwrap
 from datetime import datetime
 import pandas as pd
 import matplotlib.pyplot as plt
 from crewai import LLM
-from PIL import Image, ImageDraw, ImageFont
 
 st.set_page_config(
     page_title="The A.S.E.R.K.A.R. Framework",
@@ -18,7 +18,6 @@ st.set_page_config(
 )
 
 os.makedirs("data", exist_ok=True)
-os.makedirs("images", exist_ok=True)
 
 # --- DEFAULT CONFIGURATION ---
 DEFAULT_CHANNELS = [
@@ -136,242 +135,380 @@ def highlight_term(text, query):
     pattern = re.compile(re.escape(query), re.IGNORECASE)
     return pattern.sub(lambda m: f"**:orange[{m.group(0)}]**", text)
 
-# --- SERIF FONT LOADER FOR EDITORIAL NEWSPAPER ---
-def load_font(candidates, size):
-    for path in candidates:
-        try:
-            return ImageFont.truetype(path, size)
-        except Exception:
-            continue
-    return ImageFont.load_default()
-
-SERIF_BOLD = [
-    "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
-    "LiberationSerif-Bold.ttf", "DejaVuSerif-Bold.ttf", "timesbd.ttf"
-]
-SERIF_REG = [
-    "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-    "LiberationSerif-Regular.ttf", "DejaVuSerif.ttf", "times.ttf"
-]
-SERIF_ITALIC = [
-    "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
-    "LiberationSerif-Italic.ttf", "DejaVuSerif-Italic.ttf", "timesi.ttf"
-]
-
-# --- MATPLOTLIB TREND GRAPH FOR NEWSPAPER ---
-def render_editorial_chart(all_reports):
-    # Extract up to last 8 cycles in chronological order
-    pts = []
-    for rep in reversed(all_reports[:8]):
-        dt_str = rep.get("date_collected", "")[:10]
-        count = rep.get("articles_analyzed", 0)
-        if isinstance(count, int):
-            pts.append((dt_str[5:], count))
-
-    if len(pts) < 2:
-        pts = [("Wk 1", 32), ("Wk 2", 45), ("Wk 3", 38), ("Wk 4", 54), ("Wk 5", 49)]
-
-    labels = [p[0] for p in pts]
-    values = [p[1] for p in pts]
-
-    fig, ax = plt.subplots(figsize=(3.3, 2.3), dpi=150)
-    paper_hex = "#F5F2EB"
+# --- RELEVANT GRAPH GENERATOR FOR NEWSPAPER (BASE64 PNG) ---
+def generate_editorial_chart_b64(all_reports, current_report, chart_type="Weekly Volume Trend"):
+    paper_hex = "#F4F1EA"
+    fig, ax = plt.subplots(figsize=(3.4, 2.35), dpi=200)
     fig.patch.set_facecolor(paper_hex)
     ax.set_facecolor(paper_hex)
 
-    ax.plot(labels, values, color="#111111", linewidth=2.2, marker="o", markersize=4)
-    ax.grid(axis="y", linestyle="-", linewidth=0.5, color="#CFCBC0")
+    if chart_type == "Weekly Volume Trend":
+        pts = []
+        for rep in reversed(all_reports[:8]):
+            dt_str = rep.get("date_collected", "")[:10]
+            count = rep.get("articles_analyzed", 0)
+            if isinstance(count, int) and dt_str:
+                try:
+                    lbl = datetime.strptime(dt_str, "%Y-%m-%d").strftime("%b %d")
+                except Exception:
+                    lbl = dt_str[5:]
+                pts.append((lbl, count))
+
+        if len(pts) >= 2:
+            labels = [p[0] for p in pts]
+            values = [p[1] for p in pts]
+            ax.plot(labels, values, color="#111111", linewidth=2.2)
+            ax.tick_params(axis="x", labelsize=7, colors="#222222", rotation=25)
+            ax.tick_params(axis="y", labelsize=7, colors="#222222")
+            ax.grid(axis="y", linestyle="-", linewidth=0.5, color="#D5D0C3")
+        else:
+            # Automatically fall back to real sector mentions from current report
+            chart_type = "Sector Risk Mentions"
+
+    if chart_type == "Sector Risk Mentions":
+        text_blob = (current_report.get("master_report", "") + " " + extract_wargame_text(current_report.get("wargame_scenario", ""))).lower()
+        sectors = {
+            "Maritime": ["port", "maritime", "ocean", "shipping", "vessel", "container", "strait", "red sea"],
+            "Rail/Road": ["rail", "freight train", "trucking", "drayage", "intermodal", "highway"],
+            "Cold Chain": ["cold chain", "perishable", "food", "fmcg", "refrigerated", "grocery"],
+            "Geopolitics": ["tariff", "sanction", "war", "geopolit", "customs", "embargo", "trade"],
+            "Automation": ["automation", "warehouse", "ai ", "digital", "cyber", "iot"]
+        }
+        counts = {k: sum(text_blob.count(w) for w in words) for k, words in sectors.items()}
+        labels = list(counts.keys())
+        values = list(counts.values())
+        ax.barh(labels, values, color="#181818", height=0.55)
+        ax.invert_yaxis()
+        ax.tick_params(axis="x", labelsize=7, colors="#222222")
+        ax.tick_params(axis="y", labelsize=8, colors="#111111")
+        ax.grid(axis="x", linestyle="-", linewidth=0.5, color="#D5D0C3")
+
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_visible(False)
     ax.spines["bottom"].set_color("#555555")
-    ax.tick_params(axis="x", labelsize=7, colors="#333333", rotation=25)
-    ax.tick_params(axis="y", labelsize=7, colors="#333333")
-    ax.set_ylabel("Articles", fontsize=7, color="#333333")
     plt.tight_layout()
 
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", facecolor=paper_hex, dpi=150)
+    fig.savefig(buf, format="png", facecolor=paper_hex, dpi=200)
     plt.close(fig)
-    buf.seek(0)
-    return Image.open(buf).convert("RGB")
+    return base64.b64encode(buf.getvalue()).decode()
 
-# --- EDITORIAL NEWSPAPER GENERATOR ---
-def generate_editorial_newsletter(
+# --- PIXEL-PERFECT EDITORIAL NEWSPAPER HTML COMPONENT ---
+def build_editorial_newspaper_html(
     masthead, subtitle, meta_bar,
     headline, body_text, takeaway_text,
     quick_bites, watchlist_items, references_text,
-    all_reports, uploaded_photo=None, photo_caption=""
+    chart_b64, logo_b64=None, photo_b64=None, photo_caption="", filename_base="ASERKAR_Weekly"
 ):
-    W, H = 1000, 1360
-    PAPER_BG = (245, 242, 235)
-    INK = (18, 18, 18)
-    MUTED = (65, 65, 65)
-    RULE = (35, 35, 35)
+    esc = html.escape
+    logo_img_tag = (
+        f'<img src="data:image/png;base64,{logo_b64}" class="masthead-logo" alt="Logo" />'
+        if logo_b64 else ""
+    )
+    photo_block = ""
+    if photo_b64:
+        cap_html = f'<div class="photo-caption">{esc(photo_caption)}</div>' if photo_caption.strip() else ""
+        photo_block = f"""
+        <div class="story-photo-wrap">
+            <img src="data:image/png;base64,{photo_b64}" class="story-photo" alt="News Photo" />
+            {cap_html}
+        </div>
+        """
 
-    img = Image.new("RGB", (W, H), color=PAPER_BG)
-    draw = ImageDraw.Draw(img)
+    paragraphs_html = "".join(
+        f"<p>{esc(p.strip())}</p>" for p in body_text.split("\n") if p.strip()
+    )
+    bites_html = "".join(
+        f"<li>{esc(b.strip())}</li>" for b in quick_bites if b.strip()
+    )
 
-    f_mast = load_font(SERIF_BOLD, 48)
-    f_sub = load_font(SERIF_REG, 22)
-    f_meta = load_font(SERIF_REG, 19)
-    f_sec = load_font(SERIF_BOLD, 20)
-    f_head = load_font(SERIF_BOLD, 44)
-    f_body = load_font(SERIF_REG, 19)
-    f_take = load_font(SERIF_ITALIC, 18)
-    f_bite = load_font(SERIF_REG, 20)
-    f_cap = load_font(SERIF_ITALIC, 15)
-    f_foot = load_font(SERIF_REG, 16)
-
-    # --- 1. MASTHEAD WITH LOGO AT TOP LEFT BEFORE HEADING ---
-    top_y = 38
-    logo_right_x = 50
-
-    if os.path.exists("logo1.png"):
-        try:
-            logo = Image.open("logo1.png").convert("RGBA")
-            target_h = 82
-            ratio = target_h / logo.height
-            logo = logo.resize((int(logo.width * ratio), target_h), Image.LANCZOS)
-            img.paste(logo, (48, top_y), logo)
-            logo_right_x = 48 + logo.width + 22
-        except Exception:
-            pass
-
-    draw.text((logo_right_x, top_y + 4), masthead.upper(), fill=INK, font=f_mast)
-    draw.text((logo_right_x, top_y + 62), subtitle, fill=MUTED, font=f_sub)
-
-    # Metadata bar between two horizontal rules
-    y_rule1 = 148
-    draw.line([(45, y_rule1), (W - 45, y_rule1)], fill=RULE, width=2)
-    meta_bbox = draw.textbbox((0, 0), meta_bar, font=f_meta)
-    meta_w = meta_bbox[2] - meta_bbox[0]
-    draw.text(((W - meta_w) // 2, y_rule1 + 10), meta_bar, fill=INK, font=f_meta)
-    y_rule2 = y_rule1 + 42
-    draw.line([(45, y_rule2), (W - 45, y_rule2)], fill=RULE, width=2)
-
-    # --- 2. TWO-COLUMN GRID ---
-    col_top = y_rule2 + 28
-    split_x = 635
-    footer_y = H - 68
-    draw.line([(split_x, col_top), (split_x, footer_y - 20)], fill=RULE, width=2)
-
-    # === LEFT COLUMN: MAIN STORY ===
-    lx = 48
-    ly = col_top
-    draw.text((lx, ly), "MAIN STORY", fill=INK, font=f_sec)
-    ly += 34
-
-    # Headline
-    for line in textwrap.wrap(headline, width=24)[:3]:
-        draw.text((lx, ly), line, fill=INK, font=f_head)
-        ly += 50
-    ly += 12
-
-    # Optional Relevant Picture (Newspaper Photo Box)
-    if uploaded_photo is not None:
-        try:
-            photo = Image.open(uploaded_photo).convert("RGB")
-            box_w, box_h = 560, 230
-            # Center-crop to fit cleanly
-            p_ratio = photo.width / photo.height
-            b_ratio = box_w / box_h
-            if p_ratio > b_ratio:
-                new_w = int(photo.height * b_ratio)
-                left = (photo.width - new_w) // 2
-                photo = photo.crop((left, 0, left + new_w, photo.height))
-            else:
-                new_h = int(photo.width / b_ratio)
-                top = (photo.height - new_h) // 2
-                photo = photo.crop((0, top, photo.width, top + new_h))
-            photo = photo.resize((box_w, box_h), Image.LANCZOS)
-            img.paste(photo, (lx, ly))
-            draw.rectangle([lx, ly, lx + box_w, ly + box_h], outline=RULE, width=2)
-            ly += box_h + 6
-            if photo_caption.strip():
-                draw.text((lx, ly), photo_caption.strip()[:85], fill=MUTED, font=f_cap)
-                ly += 24
-            else:
-                ly += 10
-        except Exception:
-            pass
-
-    # Body Paragraphs
-    takeaway_box_h = 195
-    max_body_y = footer_y - takeaway_box_h - 35
-    for para in body_text.split("\n"):
-        if not para.strip():
-            ly += 10
+    watch_html = ""
+    for w in watchlist_items:
+        w = w.strip()
+        if not w:
             continue
-        for line in textwrap.wrap(para.strip(), width=58):
-            if ly + 26 > max_body_y:
-                break
-            draw.text((lx, ly), line, fill=INK, font=f_body)
-            ly += 25
-        ly += 8
+        if ":" in w:
+            lvl, rest = w.split(":", 1)
+            watch_html += f"<li><strong>{esc(lvl.strip())}:</strong> {esc(rest.strip())}</li>"
+        else:
+            watch_html += f"<li>{esc(w)}</li>"
 
-    # Strategic Takeaway Box (Pinned neatly at bottom of left column)
-    tb_top = footer_y - takeaway_box_h - 20
-    tb_bot = footer_y - 20
-    draw.rectangle([lx, tb_top, split_x - 28, tb_bot], outline=RULE, width=2, fill=PAPER_BG)
-    draw.text((lx + 18, tb_top + 16), "STRATEGIC TAKEAWAY", fill=INK, font=f_sec)
-    ty = tb_top + 50
-    for line in textwrap.wrap(takeaway_text.strip(), width=54)[:5]:
-        draw.text((lx + 18, ty), line, fill=INK, font=f_take)
-        ty += 25
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8" />
+        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <style>
+            * {{ box-sizing: border-box; }}
+            body {{
+                margin: 0;
+                padding: 0;
+                background: transparent;
+                font-family: 'Merriweather', Georgia, serif;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }}
+            .toolbar {{
+                width: 100%;
+                max-width: 780px;
+                display: flex;
+                gap: 10px;
+                margin-bottom: 14px;
+            }}
+            .dl-btn {{
+                flex: 1;
+                padding: 10px 16px;
+                border-radius: 6px;
+                border: 1px solid #334155;
+                background: #1E293B;
+                color: #F8FAFC;
+                font-family: sans-serif;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s;
+            }}
+            .dl-btn.primary {{
+                background: #DC2626;
+                border-color: #DC2626;
+            }}
+            .dl-btn:hover {{
+                opacity: 0.9;
+            }}
+            #newsletter-canvas {{
+                width: 780px;
+                background-color: #F4F1EA;
+                color: #111111;
+                padding: 36px 40px 28px 40px;
+                box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+            }}
+            .masthead-row {{
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 16px;
+                margin-bottom: 6px;
+            }}
+            .masthead-logo {{
+                height: 62px;
+                width: auto;
+                object-fit: contain;
+            }}
+            .masthead-text {{
+                text-align: center;
+            }}
+            .masthead-title {{
+                font-family: 'Playfair Display', Georgia, serif;
+                font-weight: 900;
+                font-size: 40px;
+                letter-spacing: 0.5px;
+                line-height: 1.05;
+                margin: 0;
+                color: #0D0D0D;
+            }}
+            .masthead-sub {{
+                font-family: 'Merriweather', Georgia, serif;
+                font-size: 14.5px;
+                color: #222222;
+                margin: 6px 0 0 0;
+            }}
+            .meta-bar {{
+                border-top: 1.5px solid #1A1A1A;
+                border-bottom: 1.5px solid #1A1A1A;
+                text-align: center;
+                padding: 7px 0;
+                margin: 14px 0 22px 0;
+                font-size: 13.5px;
+                color: #1A1A1A;
+            }}
+            .columns {{
+                display: flex;
+                gap: 24px;
+                align-items: stretch;
+            }}
+            .col-left {{
+                flex: 1.75;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }}
+            .col-divider {{
+                width: 1.5px;
+                background-color: #2A2A2A;
+            }}
+            .col-right {{
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }}
+            .sec-label {{
+                font-family: 'Merriweather', Georgia, serif;
+                font-weight: 700;
+                font-size: 13.5px;
+                letter-spacing: 0.6px;
+                text-transform: uppercase;
+                margin: 0 0 12px 0;
+                color: #111111;
+            }}
+            .headline {{
+                font-family: 'Playfair Display', Georgia, serif;
+                font-weight: 900;
+                font-size: 38px;
+                line-height: 1.08;
+                margin: 0 0 16px 0;
+                color: #0D0D0D;
+            }}
+            .story-photo-wrap {{
+                margin: 0 0 14px 0;
+            }}
+            .story-photo {{
+                width: 100%;
+                max-height: 210px;
+                object-fit: cover;
+                border: 1.5px solid #222222;
+                display: block;
+            }}
+            .photo-caption {{
+                font-size: 11px;
+                font-style: italic;
+                color: #444444;
+                margin-top: 4px;
+            }}
+            .story-body p {{
+                font-size: 12.8px;
+                line-height: 1.62;
+                margin: 0 0 12px 0;
+                text-align: justify;
+                color: #181818;
+            }}
+            .takeaway-box {{
+                border: 1.8px solid #1A1A1A;
+                padding: 14px 16px;
+                margin-top: 14px;
+                background-color: #F4F1EA;
+            }}
+            .takeaway-box .sec-label {{
+                margin-bottom: 8px;
+            }}
+            .takeaway-box p {{
+                font-size: 12.5px;
+                font-style: italic;
+                line-height: 1.55;
+                margin: 0;
+                color: #1A1A1A;
+            }}
+            .chart-img {{
+                width: 100%;
+                height: auto;
+                display: block;
+                margin-bottom: 14px;
+            }}
+            .right-rule {{
+                border: none;
+                border-top: 1.2px solid #2A2A2A;
+                margin: 14px 0;
+            }}
+            .right-list {{
+                list-style-type: disc;
+                padding-left: 18px;
+                margin: 0;
+            }}
+            .right-list li {{
+                font-size: 14px;
+                line-height: 1.45;
+                margin-bottom: 12px;
+                color: #111111;
+            }}
+            .footer {{
+                border-top: 1.5px solid #1A1A1A;
+                margin-top: 22px;
+                padding-top: 10px;
+                font-size: 11.5px;
+                color: #1A1A1A;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="toolbar">
+            <button class="dl-btn primary" onclick="downloadImage('png')">⬇️ Download HD PNG</button>
+            <button class="dl-btn" onclick="downloadImage('jpeg')">⬇️ Download HD JPG</button>
+        </div>
 
-    # === RIGHT COLUMN: BY THE NUMBERS, QUICK BITES, WATCHLIST ===
-    rx = split_x + 28
-    ry = col_top
-    draw.text((rx, ry), "BY THE NUMBERS", fill=INK, font=f_sec)
-    ry += 32
+        <div id="newsletter-canvas">
+            <div class="masthead-row">
+                {logo_img_tag}
+                <div class="masthead-text">
+                    <h1 class="masthead-title">{esc(masthead)}</h1>
+                    <p class="masthead-sub">{esc(subtitle)}</p>
+                </div>
+            </div>
 
-    # Paste Matplotlib Trend Chart
-    chart_img = render_editorial_chart(all_reports)
-    chart_img = chart_img.resize((305, 215), Image.LANCZOS)
-    img.paste(chart_img, (rx, ry))
-    ry += 230
+            <div class="meta-bar">{esc(meta_bar)}</div>
 
-    draw.line([(rx, ry), (W - 45, ry)], fill=RULE, width=2)
-    ry += 22
+            <div class="columns">
+                <div class="col-left">
+                    <div>
+                        <div class="sec-label">MAIN STORY</div>
+                        <h2 class="headline">{esc(headline)}</h2>
+                        {photo_block}
+                        <div class="story-body">
+                            {paragraphs_html}
+                        </div>
+                    </div>
+                    <div class="takeaway-box">
+                        <div class="sec-label">STRATEGIC TAKEAWAY</div>
+                        <p>{esc(takeaway_text)}</p>
+                    </div>
+                </div>
 
-    # Quick Bites
-    draw.text((rx, ry), "QUICK BITES", fill=INK, font=f_sec)
-    ry += 36
-    for bite in quick_bites:
-        if not bite.strip():
-            continue
-        wrapped = textwrap.wrap(f"• {bite.strip()}", width=27)
-        for line in wrapped[:3]:
-            draw.text((rx, ry), line, fill=INK, font=f_bite)
-            ry += 26
-        ry += 14
+                <div class="col-divider"></div>
 
-    ry += 6
-    draw.line([(rx, ry), (W - 45, ry)], fill=RULE, width=2)
-    ry += 22
+                <div class="col-right">
+                    <div class="sec-label">BY THE NUMBERS</div>
+                    <img src="data:image/png;base64,{chart_b64}" class="chart-img" alt="Data Chart" />
 
-    # Watchlist
-    draw.text((rx, ry), "WATCHLIST", fill=INK, font=f_sec)
-    ry += 36
-    for item in watchlist_items:
-        if not item.strip():
-            continue
-        wrapped = textwrap.wrap(f"• {item.strip()}", width=27)
-        for line in wrapped[:3]:
-            if ry + 26 < footer_y - 20:
-                draw.text((rx, ry), line, fill=INK, font=f_bite)
-                ry += 26
-        ry += 12
+                    <hr class="right-rule" />
+                    <div class="sec-label">QUICK BITES</div>
+                    <ul class="right-list">
+                        {bites_html}
+                    </ul>
 
-    # --- 3. FOOTER REFERENCES ---
-    draw.line([(45, footer_y), (W - 45, footer_y)], fill=RULE, width=2)
-    draw.text((48, footer_y + 14), f"REFERENCES: {references_text[:105]}", fill=INK, font=f_foot)
+                    <hr class="right-rule" />
+                    <div class="sec-label">WATCHLIST</div>
+                    <ul class="right-list">
+                        {watch_html}
+                    </ul>
+                </div>
+            </div>
 
-    return img
+            <div class="footer">
+                <strong>REFERENCES:</strong> {esc(references_text)}
+            </div>
+        </div>
+
+        <script>
+            function downloadImage(fmt) {{
+                const el = document.getElementById('newsletter-canvas');
+                html2canvas(el, {{
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#F4F1EA'
+                }}).then(canvas => {{
+                    const link = document.createElement('a');
+                    const ext = fmt === 'jpeg' ? 'jpg' : 'png';
+                    link.download = '{esc(filename_base)}.' + ext;
+                    link.href = canvas.toDataURL('image/' + fmt, 0.95);
+                    link.click();
+                }});
+            }}
+        </script>
+    </body>
+    </html>
+    """
 
 # --- LOAD DATA ---
 json_path = "data/intelligence.json"
@@ -414,7 +551,6 @@ if os.path.exists(json_path):
             with tab_archive:
                 st.markdown("#### Macro-level intelligence tracking critical disruption vectors.")
 
-                # Dashboard Analytics Graph
                 chart_rows = [
                     {"Date": r.get("date_collected", "")[:10], "Articles Analyzed": r.get("articles_analyzed", 0)}
                     for r in reversed(data[:12])
@@ -476,30 +612,30 @@ if os.path.exists(json_path):
                                 st.markdown(wargame_data.get("references", ""))
                     st.write("")
 
-            # --- TAB 3: NEWSLETTER STUDIO (CLASSIC EDITORIAL NEWSPAPER) ---
+            # --- TAB 3: NEWSLETTER STUDIO (PIXEL-PERFECT EDITORIAL NEWSPAPER) ---
             with tab_newsletter:
                 st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Editorial Newspaper Studio")
-                st.caption("Edit your copy, upload a relevant news photo, preview the live newspaper with your top-left logo and trend chart, and download as PNG or JPG.")
+                st.caption("Edit your copy, pick a live data graph, optionally upload a relevant news photo, and click Download HD PNG or JPG.")
 
                 latest_rep = cycles_dict[selected_cycle][0] if cycles_dict[selected_cycle] else {}
                 raw_master = latest_rep.get("master_report", "").replace("#", "").replace("*", "")
-                default_body = " ".join(raw_master.split()[:95]) if raw_master.strip() else (
+                default_body = " ".join(raw_master.split()[:110]) if raw_master.strip() else (
                     "Global freight corridors face compounding pressures as maritime rerouting, "
                     "rail intermodal bottlenecks, and cold chain compliance mandates converge across key trade lanes."
                 )
 
-                col_edit, col_prev = st.columns([2, 3])
+                col_edit, col_prev = st.columns([1.15, 2])
                 with col_edit:
-                    st.subheader("✏️ Edit Newsletter")
+                    st.subheader("✏️ Edit Newspaper")
                     masthead_txt = st.text_input("Masthead:", "THE A.S.E.R.K.A.R. WEEKLY")
                     subtitle_txt = st.text_input("Subtitle:", "Anticipatory Supply-chain Engine for Risk & Automated Resilience")
                     meta_txt = st.text_input("Edition Bar:", f"Vol. 1, No. 12 | Weekly Edition | {selected_cycle}")
 
                     st.divider()
                     headline_txt = st.text_input("Main Story Headline:", "Global Freight Enters Structural Realignment")
-                    uploaded_photo = st.file_uploader("Add Relevant News Picture (Optional):", type=["png", "jpg", "jpeg"])
+                    uploaded_photo = st.file_uploader("Upload Relevant News Picture (Optional):", type=["png", "jpg", "jpeg"])
                     photo_cap_txt = st.text_input("Photo Caption:", "Container congestion and rerouting pressures at key maritime hubs.")
-                    body_txt = st.text_area("Main Story Body:", default_body, height=160)
+                    body_txt = st.text_area("Main Story Body (separate paragraphs with Enter):", default_body, height=170)
                     takeaway_txt = st.text_area(
                         "Strategic Takeaway:",
                         "Diversify port pairings, pre-book cold chain rail capacity, and activate multi-carrier contingency routing for the next 90 days.",
@@ -507,20 +643,27 @@ if os.path.exists(json_path):
                     )
 
                     st.divider()
-                    st.write("**Quick Bites (Right Column)**")
+                    chart_choice = st.radio(
+                        "BY THE NUMBERS Graph:",
+                        ["Weekly Volume Trend", "Sector Risk Mentions"],
+                        horizontal=True
+                    )
+                    st.write("**Quick Bites**")
                     qb1 = st.text_input("Quick Bite 1:", "Port Houston steel +54%")
                     qb2 = st.text_input("Quick Bite 2:", "Hi-tech air cargo +22% YoY")
                     qb3 = st.text_input("Quick Bite 3:", "Diesel jumps 10c/gal")
 
-                    st.write("**Watchlist (Right Column)**")
+                    st.write("**Watchlist**")
                     wl1 = st.text_input("Watchlist 1:", "High: Maritime Chokepoints")
                     wl2 = st.text_input("Watchlist 2:", "Med: Drayage Capacity")
 
                     ref_txt = st.text_input("References Footer:", "1. FreightWaves  2. The Loadstar  3. Supply Chain Dive")
 
                 with col_prev:
-                    st.subheader("🖼️ Live Newspaper Preview")
-                    newsletter_img = generate_editorial_newsletter(
+                    chart_b64 = generate_editorial_chart_b64(data, latest_rep, chart_choice)
+                    photo_b64 = base64.b64encode(uploaded_photo.getvalue()).decode() if uploaded_photo else None
+
+                    newspaper_html = build_editorial_newspaper_html(
                         masthead=masthead_txt,
                         subtitle=subtitle_txt,
                         meta_bar=meta_txt,
@@ -530,36 +673,13 @@ if os.path.exists(json_path):
                         quick_bites=[qb1, qb2, qb3],
                         watchlist_items=[wl1, wl2],
                         references_text=ref_txt,
-                        all_reports=data,
-                        uploaded_photo=uploaded_photo,
-                        photo_caption=photo_cap_txt
+                        chart_b64=chart_b64,
+                        logo_b64=logo_base64,
+                        photo_b64=photo_b64,
+                        photo_caption=photo_cap_txt,
+                        filename_base=f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}"
                     )
-                    st.image(newsletter_img, use_container_width=True)
-
-                    # Prepare PNG and JPG download buffers
-                    png_buf = io.BytesIO()
-                    newsletter_img.save(png_buf, format="PNG")
-                    jpg_buf = io.BytesIO()
-                    newsletter_img.save(jpg_buf, format="JPEG", quality=95)
-
-                    dl1, dl2 = st.columns(2)
-                    with dl1:
-                        st.download_button(
-                            label="⬇️ Download as PNG",
-                            data=png_buf.getvalue(),
-                            file_name=f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}.png",
-                            mime="image/png",
-                            type="primary",
-                            use_container_width=True
-                        )
-                    with dl2:
-                        st.download_button(
-                            label="⬇️ Download as JPG",
-                            data=jpg_buf.getvalue(),
-                            file_name=f"ASERKAR_Weekly_{selected_cycle.replace(' ', '_')}.jpg",
-                            mime="image/jpeg",
-                            use_container_width=True
-                        )
+                    components.html(newspaper_html, height=1200, scrolling=True)
 
             # --- TAB 4: SEARCH & QUERY ---
             with tab_search:
