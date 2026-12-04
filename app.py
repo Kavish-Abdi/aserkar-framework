@@ -626,9 +626,11 @@ def build_editorial_newspaper_html(
     </head>
     <body>
         <div class="toolbar">
-            <button class="dl-btn primary" onclick="downloadImage('png')">⬇️ Download HD PNG</button>
-            <button class="dl-btn" onclick="downloadImage('jpeg')">⬇️ Download HD JPG</button>
+            <button class="dl-btn primary" onclick="downloadImage('png')">🖼️ Generate & Save HD PNG</button>
+            <button class="dl-btn" onclick="downloadImage('jpeg')">🖼️ Generate & Save HD JPG</button>
         </div>
+        <div id="export-status" style="display:none; width:100%; max-width:860px; background:#1E293B; color:#F8FAFC; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-family:sans-serif; font-size:13px; text-align:center;"></div>
+        <div id="export-output" style="display:none; width:100%; max-width:860px; margin-bottom:20px; text-align:center;"></div>
 
         <div id="newsletter-canvas">
             <div class="masthead-row">
@@ -734,16 +736,35 @@ def build_editorial_newspaper_html(
         <script>
             function downloadImage(fmt) {{
                 const el = document.getElementById('newsletter-canvas');
+                const status = document.getElementById('export-status');
+                const output = document.getElementById('export-output');
+
+                status.style.display = 'block';
+                status.innerHTML = '⏳ Rendering 2x HD ' + fmt.toUpperCase() + '... please wait 2 seconds.';
+                output.style.display = 'none';
+
                 html2canvas(el, {{
                     scale: 2,
                     useCORS: true,
                     backgroundColor: '#F4F1EA'
                 }}).then(canvas => {{
-                    const link = document.createElement('a');
                     const ext = fmt === 'jpeg' ? 'jpg' : 'png';
+                    const dataUrl = canvas.toDataURL('image/' + fmt, 0.95);
+
+                    // 1. Attempt direct download
+                    const link = document.createElement('a');
                     link.download = '{esc(filename_base)}.' + ext;
-                    link.href = canvas.toDataURL('image/' + fmt, 0.95);
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
                     link.click();
+                    document.body.removeChild(link);
+
+                    // 2. Always show the rendered HD image for guaranteed right-click save
+                    status.innerHTML = '✅ <strong>HD ' + ext.toUpperCase() + ' Ready!</strong> If your browser blocked the auto-download, <strong>Right-click the image below → Save image as...</strong>';
+                    output.innerHTML = '<img src="' + dataUrl + '" style="max-width:100%; border:3px solid #DC2626; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,0.4);" />';
+                    output.style.display = 'block';
+                }}).catch(err => {{
+                    status.innerHTML = '❌ Export error: ' + err.message;
                 }});
             }}
         </script>
