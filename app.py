@@ -822,7 +822,7 @@ def render_about_tab():
                 border-left: 5px solid #F97316;
                 border-radius: 16px;
                 padding: 24px 28px;
-                margin-bottom: 18px;
+                margin-bottom: 20px;
                 box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
             }
             .about-pill {
@@ -849,31 +849,6 @@ def render_about_tab():
                 color: #CBD5E1;
                 font-size: 14.5px;
                 line-height: 1.65;
-            }
-            .highlight-strip {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                gap: 12px;
-                margin-bottom: 20px;
-            }
-            .stat-tile {
-                background: rgba(15, 23, 42, 0.9);
-                border: 1px solid rgba(148, 163, 184, 0.2);
-                border-radius: 12px;
-                padding: 14px 16px;
-            }
-            .stat-k {
-                font-size: 11px;
-                text-transform: uppercase;
-                letter-spacing: 0.7px;
-                color: #94A3B8;
-                font-weight: 700;
-                margin-bottom: 4px;
-            }
-            .stat-v {
-                font-size: 15px;
-                font-weight: 700;
-                color: #F8FAFC;
             }
             .profile-card {
                 background: linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(23, 37, 64, 0.90));
@@ -992,33 +967,8 @@ def render_about_tab():
                 and executive broadsheet reporting in one cohesive digital experience.
             </p>
         </div>
-        <div class="highlight-strip">
-            <div class="stat-tile">
-                <div class="stat-k">Named After</div>
-                <div class="stat-v">Prof. Rajiv Aserkar</div>
-            </div>
-            <div class="stat-tile">
-                <div class="stat-k">Developed By</div>
-                <div class="stat-v">Syed Ali Kavish Abdi</div>
-            </div>
-            <div class="stat-tile">
-                <div class="stat-k">Core Focus</div>
-                <div class="stat-v">Risk, Resilience &amp; Trade</div>
-            </div>
-            <div class="stat-tile">
-                <div class="stat-k">Format</div>
-                <div class="stat-v">Interactive &amp; HD Broadsheet</div>
-            </div>
-        </div>
         """,
         unsafe_allow_html=True
-    )
-
-    spotlight_choice = st.radio(
-        "Interactive Focus View:",
-        ["All Overview & Profiles", "Naming Tribute & Story", "Leadership Profiles", "Platform Guide"],
-        horizontal=True,
-        key="about_spotlight_radio"
     )
 
     prof_path = find_smart_image([
@@ -1033,120 +983,117 @@ def render_about_tab():
     prof_b64 = get_base64_image(prof_path) if prof_path else None
     syed_b64 = get_base64_image(syed_path) if syed_path else None
 
-    if spotlight_choice in ("All Overview & Profiles", "Naming Tribute & Story"):
-        with st.container(border=True):
-            st.markdown("#### Why It Is Named A.S.E.R.K.A.R.")
-            st.markdown(
-                """
-                * **Honoring Prof. Rajiv Aserkar:** The name **A.S.E.R.K.A.R.** (*Anticipatory Supply-chain Engine for Risk, Knowledge, and Automated Resilience*) reflects the guiding vision and supply chain perspective of **Prof. Rajiv Aserkar**, whose idea and instructions set the direction for this platform.
-                * **Collaborative Execution:** **Syed Ali Kavish Abdi** built and shaped the workspace according to Prof. Aserkar's guidance so users can follow supply chain developments, explore scenario outlooks, and generate clear executive briefings.
-                * **Built for Decision Clarity:** Designed to give readers, analysts, and stakeholders a clean, intuitive way to monitor disruption signals, evaluate multi-horizon risks, and review single-page HD broadsheets.
-                """
-            )
-
-    if spotlight_choice in ("All Overview & Profiles", "Leadership Profiles"):
-        st.write("")
-        st.markdown("#### Vision & Mentorship")
-        col_prof, col_syed = st.columns(2, gap="large")
-
-        with col_prof:
-            prof_img_html = (
-                f'<img src="data:image/jpeg;base64,{prof_b64}" class="profile-img" alt="Prof. Rajiv Aserkar" />'
-                if prof_b64 else
-                '<div style="height:220px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed rgba(148,163,184,0.35);color:#94A3B8;margin-bottom:14px;padding:16px;text-align:center;">Portrait will appear once aserkar framework/professor_photo.jpg is available</div>'
-            )
-            st.markdown(
-                f"""
-                <div class="profile-card">
-                    <div class="profile-badge amber">Conceptual Vision &amp; Mentorship</div>
-                    {prof_img_html}
-                    <div class="profile-name">Prof. Rajiv Aserkar</div>
-                    <div class="profile-role">Professor &amp; Head of Logistics &amp; Supply Chain Management • SP Jain School of Global Management (Singapore) • Harvard Business School Online</div>
-                    <ul class="profile-list">
-                        <li><strong>Inspiration Behind A.S.E.R.K.A.R.:</strong> The framework is named after him in recognition of his original idea, strategic instructions, and mentorship.</li>
-                        <li><strong>19+ Years of Global Experience:</strong> Academician, mentor, speaker, researcher, and consultant across India, Singapore, and Dubai in logistics, transportation, procurement, and supply chain management.</li>
-                        <li><strong>Scholarly &amp; Advisory Footprint:</strong> Author of books, research papers, and articles; international conference contributor; Singapore Computer Society Executive Committee Member; and The Logistics Academy Academic Board Member.</li>
-                    </ul>
-                    <a href="[https://www.linkedin.com/in/rajivaserkar](https://www.linkedin.com/in/rajivaserkar)" target="_blank" class="linkedin-btn">Connect with Prof. Rajiv Aserkar on LinkedIn ↗</a>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        with col_syed:
-            syed_img_html = (
-                f'<img src="data:image/jpeg;base64,{syed_b64}" class="profile-img" alt="Syed Ali Kavish Abdi" />'
-                if syed_b64 else
-                '<div style="height:220px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed rgba(148,163,184,0.35);color:#94A3B8;margin-bottom:14px;padding:16px;text-align:center;">Portrait will appear once aserkar framework/my_photo.jpeg is available</div>'
-            )
-            st.markdown(
-                f"""
-                <div class="profile-card">
-                    <div class="profile-badge">Platform Development &amp; Execution</div>
-                    {syed_img_html}
-                    <div class="profile-name">Syed Ali Kavish Abdi</div>
-                    <div class="profile-role">Master of Global Business (Global Logistics &amp; Supply Chain Management) • SP Jain School of Global Management</div>
-                    <ul class="profile-list">
-                        <li><strong>Builder &amp; Developer:</strong> Developed and shaped the A.S.E.R.K.A.R. platform and reporting experience following Prof. Rajiv Aserkar's vision and instructions.</li>
-                        <li><strong>Global Business &amp; Analytics Background:</strong> Completed the Master of Global Business specializing in Global Logistics &amp; Supply Chain Management across SP Jain's global campuses (Dubai, Mumbai, Singapore, Sydney), building on a BCA degree from IMS Ghaziabad.</li>
-                        <li><strong>Industry &amp; Operational Exposure:</strong> Gained practical experience through internships with OctaNet Services Pvt. Ltd. and COMETT GROUP across data/automation workflows and operations, with strong skills in data analysis, Excel, and supply chain problem-solving.</li>
-                    </ul>
-                    <a href="[https://www.linkedin.com/in/syed-ali-kavish-abdi](https://www.linkedin.com/in/syed-ali-kavish-abdi)" target="_blank" class="linkedin-btn">Connect with Syed Ali Kavish Abdi on LinkedIn ↗</a>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-    if spotlight_choice in ("All Overview & Profiles", "Platform Guide"):
-        st.write("")
-        st.markdown("#### Explore the Platform — Page by Page")
+    with st.container(border=True):
+        st.markdown("#### Why It Is Named A.S.E.R.K.A.R.")
         st.markdown(
             """
-            <div class="feature-grid">
-                <div class="feature-card accent-amber">
-                    <div class="feature-tag">Page 01 • Intelligence Feed</div>
-                    <div class="feature-title">🌐 Disruption Archive</div>
-                    <p class="feature-desc">
-                        Browse weekly synthesized intelligence across global trade corridors, maritime ports, rail freight,
-                        air cargo, cold chain logistics, and warehouse risk themes, complete with cycle selection and volume trends.
-                    </p>
-                </div>
-                <div class="feature-card accent-rose">
-                    <div class="feature-tag">Page 02 • Scenario Outlook</div>
-                    <div class="feature-title">⚔️ War Game Simulator</div>
-                    <p class="feature-desc">
-                        Review structured multi-horizon scenario outlooks, affected industries, risk durations, geographic
-                        hotspots, and supply chain impact flows designed to support proactive decision-making.
-                    </p>
-                </div>
-                <div class="feature-card accent-emerald">
-                    <div class="feature-tag">Page 03 • Executive Edition</div>
-                    <div class="feature-title">📰 Newsletter Studio</div>
-                    <p class="feature-desc">
-                        Fine-tune headlines, visuals, executive summaries, and action playbooks in a classic broadsheet
-                        layout, then generate a crisp, single-page HD PDF ready to share or zoom in on any detail.
-                    </p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-tag">Page 04 • Instant Discovery</div>
-                    <div class="feature-title">🔍 Search &amp; Query</div>
-                    <p class="feature-desc">
-                        Search across archived reports by keyword, region, or disruption theme, or ask focused questions to
-                        surface relevant insights across cycles with clear source attribution.
-                    </p>
-                </div>
-                <div class="feature-card accent-violet">
-                    <div class="feature-tag">Page 05 • Personalization</div>
-                    <div class="feature-title">⚙️ Feed &amp; Filter Settings</div>
-                    <p class="feature-desc">
-                        Customize which logistics publications are tracked and manage focus keywords so the intelligence
-                        view stays aligned with your priority markets and operational focus areas.
-                    </p>
-                </div>
+            * **Honoring Prof. Rajiv Aserkar:** The name **A.S.E.R.K.A.R.** (*Anticipatory Supply-chain Engine for Risk, Knowledge, and Automated Resilience*) reflects the guiding vision and supply chain perspective of **Prof. Rajiv Aserkar**, whose idea and instructions set the direction for this platform.
+            * **Collaborative Execution:** **Syed Ali Kavish Abdi** built and shaped the workspace according to Prof. Aserkar's guidance so users can follow supply chain developments, explore scenario outlooks, and generate clear executive briefings.
+            * **Built for Decision Clarity:** Designed to give readers, analysts, and stakeholders a clean, intuitive way to monitor disruption signals, evaluate multi-horizon risks, and review single-page HD broadsheets.
+            """
+        )
+
+    st.write("")
+    st.markdown("#### Vision & Mentorship")
+    col_prof, col_syed = st.columns(2, gap="large")
+
+    with col_prof:
+        prof_img_html = (
+            f'<img src="data:image/jpeg;base64,{prof_b64}" class="profile-img" alt="Prof. Rajiv Aserkar" />'
+            if prof_b64 else
+            '<div style="height:220px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed rgba(148,163,184,0.35);color:#94A3B8;margin-bottom:14px;padding:16px;text-align:center;">Portrait will appear once aserkar framework/professor_photo.jpg is available</div>'
+        )
+        st.markdown(
+            f"""
+            <div class="profile-card">
+                <div class="profile-badge amber">Conceptual Vision &amp; Mentorship</div>
+                {prof_img_html}
+                <div class="profile-name">Prof. Rajiv Aserkar</div>
+                <div class="profile-role">Professor &amp; Head of Logistics &amp; Supply Chain Management • SP Jain School of Global Management (Singapore) • Harvard Business School Online</div>
+                <ul class="profile-list">
+                    <li><strong>Inspiration Behind A.S.E.R.K.A.R.:</strong> The framework is named after him in recognition of his original idea, strategic instructions, and mentorship.</li>
+                    <li><strong>19+ Years of Global Experience:</strong> Academician, mentor, speaker, researcher, and consultant across India, Singapore, and Dubai in logistics, transportation, procurement, and supply chain management.</li>
+                    <li><strong>Scholarly &amp; Advisory Footprint:</strong> Author of books, research papers, and articles; international conference contributor; Singapore Computer Society Executive Committee Member; and The Logistics Academy Academic Board Member.</li>
+                </ul>
+                <a href="[https://www.linkedin.com/in/rajivaserkar](https://www.linkedin.com/in/rajivaserkar)" target="_blank" class="linkedin-btn">Connect with Prof. Rajiv Aserkar on LinkedIn ↗</a>
             </div>
             """,
             unsafe_allow_html=True
         )
+
+    with col_syed:
+        syed_img_html = (
+            f'<img src="data:image/jpeg;base64,{syed_b64}" class="profile-img" alt="Syed Ali Kavish Abdi" />'
+            if syed_b64 else
+            '<div style="height:220px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px dashed rgba(148,163,184,0.35);color:#94A3B8;margin-bottom:14px;padding:16px;text-align:center;">Portrait will appear once aserkar framework/my_photo.jpeg is available</div>'
+        )
+        st.markdown(
+            f"""
+            <div class="profile-card">
+                <div class="profile-badge">Platform Development &amp; Execution</div>
+                {syed_img_html}
+                <div class="profile-name">Syed Ali Kavish Abdi</div>
+                <div class="profile-role">Master of Global Business (Global Logistics &amp; Supply Chain Management) • SP Jain School of Global Management</div>
+                <ul class="profile-list">
+                    <li><strong>Builder &amp; Developer:</strong> Developed and shaped the A.S.E.R.K.A.R. platform and reporting experience following Prof. Rajiv Aserkar's vision and instructions.</li>
+                    <li><strong>Global Business &amp; Analytics Background:</strong> Pursued the Master of Global Business specializing in Global Logistics &amp; Supply Chain Management across SP Jain's global campuses (Dubai, Mumbai, Singapore, Sydney), building on a BCA degree from IMS Ghaziabad.</li>
+                    <li><strong>Industry &amp; Operational Exposure:</strong> Gained practical experience through internships with OctaNet Services Pvt. Ltd. and COMETT GROUP across data/automation workflows and operations, with strong skills in data analysis, Excel, and supply chain problem-solving.</li>
+                </ul>
+                <a href="[https://www.linkedin.com/in/syed-ali-kavish-abdi](https://www.linkedin.com/in/syed-ali-kavish-abdi)" target="_blank" class="linkedin-btn">Connect with Syed Ali Kavish Abdi on LinkedIn ↗</a>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    st.write("")
+    st.markdown("#### Explore the Platform — Page by Page")
+    st.markdown(
+        """
+        <div class="feature-grid">
+            <div class="feature-card accent-amber">
+                <div class="feature-tag">Page 01 • Intelligence Feed</div>
+                <div class="feature-title">🌐 Disruption Archive</div>
+                <p class="feature-desc">
+                    Browse weekly synthesized intelligence across global trade corridors, maritime ports, rail freight,
+                    air cargo, cold chain logistics, and warehouse risk themes, complete with cycle selection and volume trends.
+                </p>
+            </div>
+            <div class="feature-card accent-rose">
+                <div class="feature-tag">Page 02 • Scenario Outlook</div>
+                <div class="feature-title">⚔️ War Game Simulator</div>
+                <p class="feature-desc">
+                    Review structured multi-horizon scenario outlooks, affected industries, risk durations, geographic
+                    hotspots, and supply chain impact flows designed to support proactive decision-making.
+                </p>
+            </div>
+            <div class="feature-card accent-emerald">
+                <div class="feature-tag">Page 03 • Executive Edition</div>
+                <div class="feature-title">📰 Newsletter Studio</div>
+                <p class="feature-desc">
+                    Fine-tune headlines, visuals, executive summaries, and action playbooks in a classic broadsheet
+                    layout, then generate a crisp, single-page HD PDF ready to share or zoom in on any detail.
+                </p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-tag">Page 04 • Instant Discovery</div>
+                <div class="feature-title">🔍 Search &amp; Query</div>
+                <p class="feature-desc">
+                    Search across archived reports by keyword, region, or disruption theme, or ask focused questions to
+                    surface relevant insights across cycles with clear source attribution.
+                </p>
+            </div>
+            <div class="feature-card accent-violet">
+                <div class="feature-tag">Page 05 • Personalization</div>
+                <div class="feature-title">⚙️ Feed &amp; Filter Settings</div>
+                <p class="feature-desc">
+                    Customize which logistics publications are tracked and manage focus keywords so the intelligence
+                    view stays aligned with your priority markets and operational focus areas.
+                </p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     st.caption(
         "Editorial & Attribution Note: Information presented across this platform is compiled from monitored industry publications and structured for decision support, with source references credited in reports."
