@@ -78,6 +78,12 @@ def get_base64_image(image_path):
             return base64.b64encode(img_file.read()).decode()
     return None
 
+def find_first_existing_image(candidates):
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return None
+
 logo_base64 = get_base64_image("logo1.png")
 logo_html = f'<img src="data:image/png;base64,{logo_base64}" style="height: 65px; margin-right: 20px;">' if logo_base64 else ''
 
@@ -722,7 +728,6 @@ def build_preview_html(inner_html):
     """
 
 def render_single_page_hd_pdf(inner_html):
-    # Dynamically calibrate scale based on content length so any weekly detail volume fits on 1 HD page
     text_len = len(re.sub(r"<[^>]+>", "", inner_html))
     if text_len > 6200:
         scale_val = 0.46
@@ -769,6 +774,217 @@ def render_single_page_hd_pdf(inner_html):
     """
     return weasyprint.HTML(string=pdf_doc_html).write_pdf()
 
+# --- RENDER ABOUT TAB (DISCREET, USER-FACING ONLY) ---
+def render_about_tab():
+    st.markdown(
+        """
+        <style>
+            .about-hero {
+                background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.92));
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-left: 5px solid #F97316;
+                border-radius: 14px;
+                padding: 22px 26px;
+                margin-bottom: 22px;
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+            }
+            .about-pill {
+                display: inline-block;
+                background: rgba(249, 115, 22, 0.16);
+                color: #FDBA74;
+                border: 1px solid rgba(249, 115, 22, 0.4);
+                padding: 4px 12px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 600;
+                letter-spacing: 0.4px;
+                margin-bottom: 10px;
+            }
+            .about-hero h3 {
+                margin: 0 0 8px 0;
+                color: #F8FAFC;
+                font-size: 24px;
+                font-weight: 800;
+            }
+            .about-hero p {
+                margin: 0;
+                color: #CBD5E1;
+                font-size: 14.5px;
+                line-height: 1.65;
+            }
+            .feature-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                gap: 16px;
+                margin-top: 10px;
+                margin-bottom: 18px;
+            }
+            .feature-card {
+                background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(23, 37, 64, 0.88));
+                border: 1px solid rgba(148, 163, 184, 0.22);
+                border-top: 3px solid #38BDF8;
+                border-radius: 12px;
+                padding: 18px 20px;
+                transition: transform 0.2s ease, border-color 0.2s ease;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+            }
+            .feature-card.accent-amber { border-top-color: #F97316; }
+            .feature-card.accent-emerald { border-top-color: #34D399; }
+            .feature-card.accent-violet { border-top-color: #A78BFA; }
+            .feature-card.accent-rose { border-top-color: #FB7185; }
+            .feature-tag {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                color: #94A3B8;
+                font-weight: 700;
+                margin-bottom: 6px;
+            }
+            .feature-title {
+                font-size: 16.5px;
+                font-weight: 700;
+                color: #F8FAFC;
+                margin: 0 0 8px 0;
+            }
+            .feature-desc {
+                font-size: 13.5px;
+                line-height: 1.58;
+                color: #CBD5E1;
+                margin: 0;
+            }
+        </style>
+        <div class="about-hero">
+            <div class="about-pill">NAMED IN HONOR OF PROF. RAJIV ASERKAR</div>
+            <h3>Anticipatory Supply-chain Engine for Risk, Knowledge, and Automated Resilience</h3>
+            <p>
+                <strong>The A.S.E.R.K.A.R. Framework</strong> is named after <strong>Prof. Rajiv Aserkar</strong>, whose original
+                vision, strategic perspective, and guidance shaped the idea behind this platform. Developed by
+                <strong>Syed Ali Kavish Abdi</strong> in alignment with Prof. Aserkar's instructions and mentorship, the
+                platform brings together supply chain risk intelligence, scenario outlooks, interactive exploration, and
+                executive broadsheet reporting in a unified digital experience.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.markdown("#### Vision & Mentorship")
+
+    col_prof, col_syed = st.columns(2, gap="large")
+
+    prof_file = find_first_existing_image([
+        "prof_rajiv.jpg", "prof_rajiv.jpeg", "prof_rajiv.png",
+        "rajiv_aserkar.jpg", "professor.jpg"
+    ])
+    syed_file = find_first_existing_image([
+        "syed_photo.jpeg", "syed_photo.jpg", "syed_photo.png",
+        "syed.jpeg", "kavish.jpeg"
+    ])
+
+    with col_prof:
+        with st.container(border=True):
+            st.markdown("##### Conceptual Vision & Academic Guidance")
+            up_prof = st.file_uploader(
+                "Upload Prof. Rajiv Aserkar's photo (.jpg / .jpeg / .png):",
+                type=["jpg", "jpeg", "png"],
+                key="about_up_prof"
+            )
+            if up_prof is not None:
+                st.image(up_prof, caption="Prof. Rajiv Aserkar", use_container_width=True)
+            elif prof_file:
+                st.image(prof_file, caption="Prof. Rajiv Aserkar", use_container_width=True)
+            else:
+                st.info("Place `prof_rajiv.jpg` in the app directory or upload a photo above to display here.")
+
+            st.markdown("#### Prof. Rajiv Aserkar")
+            st.caption("Professor & Head of Logistics & Supply Chain Management • SP Jain School of Global Management (Singapore)")
+            st.markdown(
+                """
+                * **Inspiration Behind A.S.E.R.K.A.R.:** The framework carries his name in recognition of his foundational idea, direction, and academic mentorship.
+                * **Global Experience:** Academician, mentor, speaker, researcher, and consultant with over 19 years of experience across India, Singapore, and Dubai spanning logistics, transportation, procurement, and supply chain management.
+                * [View LinkedIn Profile](https://www.linkedin.com/in/rajivaserkar)
+                """
+            )
+
+    with col_syed:
+        with st.container(border=True):
+            st.markdown("##### Platform Development & Execution")
+            up_syed = st.file_uploader(
+                "Upload Syed Ali Kavish Abdi's photo (.jpeg / .jpg / .png):",
+                type=["jpeg", "jpg", "png"],
+                key="about_up_syed"
+            )
+            if up_syed is not None:
+                st.image(up_syed, caption="Syed Ali Kavish Abdi", use_container_width=True)
+            elif syed_file:
+                st.image(syed_file, caption="Syed Ali Kavish Abdi", use_container_width=True)
+            else:
+                st.info("Place `syed_photo.jpeg` in the app directory or upload a photo above to display here.")
+
+            st.markdown("#### Syed Ali Kavish Abdi")
+            st.caption("Master of Global Business (Global Logistics & Supply Chain Management) • SP Jain School of Global Management")
+            st.markdown(
+                """
+                * **Role:** Built and shaped the A.S.E.R.K.A.R. workspace and reporting experience around Prof. Aserkar's vision and instructions.
+                * **Academic & Industry Background:** Completed the Master of Global Business specializing in Global Logistics & Supply Chain Management at SP Jain School of Global Management (Dubai, Mumbai, Singapore, Sydney), building on a Bachelor of Computer Applications (BCA) degree from IMS Ghaziabad and internship experience with OctaNet Services Pvt. Ltd. and COMETT GROUP across data/automation workflows and operations.
+                * [View LinkedIn Profile](https://www.linkedin.com/in/syed-ali-kavish-abdi)
+                """
+            )
+
+    st.write("")
+    st.markdown("#### Explore the Platform — Page by Page")
+    st.markdown(
+        """
+        <div class="feature-grid">
+            <div class="feature-card accent-amber">
+                <div class="feature-tag">Page 01 • Intelligence Feed</div>
+                <div class="feature-title">🌐 Disruption Archive</div>
+                <p class="feature-desc">
+                    Explore weekly synthesized intelligence across global trade lanes, ports, rail, air cargo, cold chain,
+                    and supply chain risk themes, complete with cycle selection and volume trends.
+                </p>
+            </div>
+            <div class="feature-card accent-rose">
+                <div class="feature-tag">Page 02 • Scenario Outlook</div>
+                <div class="feature-title">⚔️ War Game Simulator</div>
+                <p class="feature-desc">
+                    Examine structured scenario outlooks, affected industries, risk horizons, geographic hotspots,
+                    and supply chain impact flows designed to support proactive planning.
+                </p>
+            </div>
+            <div class="feature-card accent-emerald">
+                <div class="feature-tag">Page 03 • Executive Edition</div>
+                <div class="feature-title">📰 Newsletter Studio</div>
+                <p class="feature-desc">
+                    Customize headlines, visuals, and executive takeaways in a classic broadsheet layout, then export
+                    a crisp, single-page HD PDF ready to share or zoom in on any detail.
+                </p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-tag">Page 04 • Instant Discovery</div>
+                <div class="feature-title">🔍 Search &amp; Query</div>
+                <p class="feature-desc">
+                    Quickly filter archived reports by keyword, corridor, or topic, or ask focused questions to surface
+                    relevant insights across cycles with source attribution.
+                </p>
+            </div>
+            <div class="feature-card accent-violet">
+                <div class="feature-tag">Page 05 • Personalization</div>
+                <div class="feature-title">⚙️ Feed &amp; Filter Settings</div>
+                <p class="feature-desc">
+                    Tailor which logistics publications are monitored and refine focus keywords so the intelligence view
+                    stays aligned with your priority sectors and regions.
+                </p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.caption(
+        "Editorial & Attribution Note: Content presented across this platform is compiled from monitored industry publications and structured for decision support, with source references credited in reports."
+    )
+
 # --- LOAD DATA ---
 json_path = "data/intelligence.json"
 cfg_path = "data/config.json"
@@ -798,12 +1014,13 @@ if os.path.exists(json_path):
             st.write(f"### Intelligence for {selected_cycle}")
             st.write("")
 
-            tab_archive, tab_wargame, tab_newsletter, tab_search, tab_settings = st.tabs([
+            tab_archive, tab_wargame, tab_newsletter, tab_search, tab_settings, tab_about = st.tabs([
                 "🌐 Disruption Archive",
                 "⚔️ War Game Simulator",
                 "📰 Newsletter Studio",
                 "🔍 Search & Query",
-                "⚙️ Feed & Filter Settings"
+                "⚙️ Feed & Filter Settings",
+                "ℹ️ About"
             ])
 
             # --- TAB 1: DISRUPTION ARCHIVE ---
@@ -1231,6 +1448,10 @@ if os.path.exists(json_path):
                         file_name="config.json",
                         mime="application/json"
                     )
+
+            # --- TAB 6: ABOUT ---
+            with tab_about:
+                render_about_tab()
 
         else:
             st.info("Awaiting next automated collection cycle to generate reports.")
