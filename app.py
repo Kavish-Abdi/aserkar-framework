@@ -171,17 +171,21 @@ def fetch_url_as_b64(url):
         pass
     return None
 
-# --- REAL-NEWSPAPER DEPTH AI META-SYNTHESIS ---
+# --- UNLIMITED-DETAIL REAL-NEWSPAPER AI META-SYNTHESIS ---
 def ai_draft_newsletter(report_obj, api_key):
     master_txt = report_obj.get("master_report", "")
     wg_txt = extract_wargame_text(report_obj.get("wargame_scenario", ""))
     prompt = f"""
-    You are the Chief Editor of 'THE A.S.E.R.K.A.R. WEEKLY', written in the style of a real, authoritative global supply chain newspaper.
-    Read the entire Weekly Disruption Report and War Game Scenario below and synthesize them with rich journalistic detail—close to the depth and factual specificity of the framework report, yet crisp and structured like a real newspaper so an outside reader gets full context and fits cleanly on ONE single HD page.
+    You are the Chief Editor of 'THE A.S.E.R.K.A.R. WEEKLY', an authoritative global supply chain newspaper.
+    Read the ENTIRE Weekly Disruption Report and War Game Scenario below and synthesize them into a rich, comprehensive newspaper edition.
+    Your reader may NOT have access to the framework dashboard—so provide full, self-contained journalistic context, specific corridors, numbers, company/policy developments, causal impacts, and operational takeaways without cutting corners.
 
-    CRITICAL STRUCTURAL RULES:
-    - Do NOT put boilerplate framework meta-text inside the main story body. Instead, provide a concise, summarized version of the framework's scope/emphasis inside "exec_summary" under the heading "Weekly Supply Chain Disruption Report Executive Summary".
-    - Cover all 5 archive categories, the War Game scenario digest, and the 30/90/180-day mitigation playbook with specific details, corridors, and figures from the source reports.
+    CRITICAL RULES:
+    1. NO WORD-COUNT CAPS ON THE NEWS BODY: Do NOT artificially truncate or compress the news body, War Game digest, or 5-vector archive briefs. Write thorough, detailed, multi-paragraph newspaper reporting covering all major findings from the week's report and War Game.
+    2. DO NOT put any boilerplate framework introduction inside "body_paragraphs". Instead, place a concise 1-sentence summary of the report's scope (covering global supply chain disruptions, regulatory shifts, macro forces, and tech across Railway Infrastructure, FMCG Packaged Foods, Cold Chain, Warehouse Automation, and Maritime Ports) inside "exec_summary".
+    3. Keep "label" in "market_moves" concise (max 15 chars) so chart labels never collide.
+    4. Pick DIFFERENT themes for "lead_photo_theme" and "secondary_photo_theme".
+    5. Never use the '$' symbol; write 'USD ' instead.
 
     Return STRICTLY a valid raw JSON object (no markdown fences, no commentary) with these exact keys:
     {{
@@ -190,38 +194,38 @@ def ai_draft_newsletter(report_obj, api_key):
       "primary_chokepoint": "e.g. Strait of Hormuz / US Ports",
       "lead_photo_theme": "Maritime Ports" or "Rail Freight" or "Air Cargo" or "Warehouse & AI" or "Road & Cold Chain",
       "secondary_photo_theme": "Maritime Ports" or "Rail Freight" or "Air Cargo" or "Warehouse & AI" or "Road & Cold Chain",
-      "headline": "Authoritative 6-9 word newspaper headline",
-      "subheadline": "Detailed 1-sentence subheadline explaining the week's core supply chain developments",
-      "exec_summary": "A concise 2-sentence executive summary (max 42 words) synthesizing global supply chain disruptions, regulatory shifts, macro-economic forces, and technological developments, with special emphasis on Railway Infrastructure, Packaged Foods (FMCG), Cold Chain Logistics, Warehouse Automation, and Maritime Ports.",
-      "pull_quote": "Sharp 16-22 word analytical quote from the week's reporting",
-      "body_paragraphs": "Four rich, factual newspaper paragraphs separated by double newlines (\\n\\n) (~330-380 words) covering major trade/tariff actions, maritime & port bottlenecks, rail & air freight dynamics, cold chain/FMCG pressures, and warehouse automation/cybersecurity in rich journalistic detail.",
-      "strategic_takeaway": "2-3 detailed sentences giving concrete action guidance for shippers and logistics leaders.",
+      "exec_summary": "A tight, summarized 1-sentence overview (under 28 words) of global logistics disruptions, regulatory/macro shifts, and tech developments across rail, FMCG, cold chain, warehouses, and maritime ports.",
+      "headline": "Authoritative newspaper headline capturing the week's core supply chain story",
+      "subheadline": "Detailed 1-sentence deck explaining the cross-mode operational stakes",
+      "pull_quote": "Sharp analytical quote summarizing the week's central supply chain tension",
+      "body_paragraphs": "Rich, thorough, multi-paragraph newspaper reporting separated by double newlines (\\n\\n) with NO word-count cap—covering all major trade/tariff shifts, maritime & port bottlenecks, rail & air cargo developments, cold chain/FMCG impacts, and warehouse automation/cybersecurity in full journalistic detail so an outside reader gets the complete story.",
+      "strategic_takeaway": "Detailed executive action directive explaining what shippers and supply chain leaders should do right now and why.",
       "quick_bites": [
-        "Factual headline-style brief 1 with numbers/corridor (11-15 words)",
-        "Factual headline-style brief 2 with numbers/corridor (11-15 words)",
-        "Factual headline-style brief 3 with numbers/corridor (11-15 words)",
-        "Factual headline-style brief 4 with numbers/corridor (11-15 words)",
-        "Factual headline-style brief 5 with numbers/corridor (11-15 words)"
+        "Detailed factual brief 1 with figures/corridor",
+        "Detailed factual brief 2 with figures/corridor",
+        "Detailed factual brief 3 with figures/corridor",
+        "Detailed factual brief 4 with figures/corridor",
+        "Detailed factual brief 5 with figures/corridor"
       ],
       "watchlist": [
-        "High: Risk 1 — specific corridor, trigger, and operational effect",
-        "High: Risk 2 — specific corridor, trigger, and operational effect",
-        "Med: Risk 3 — specific corridor, trigger, and operational effect",
-        "Watch: Risk 4 — specific corridor, trigger, and operational effect"
+        "High: Risk 1 — specific corridor, trigger, and operational impact",
+        "High: Risk 2 — specific corridor, trigger, and operational impact",
+        "Med: Risk 3 — specific corridor, trigger, and operational impact",
+        "Watch: Risk 4 — specific corridor, trigger, and operational impact"
       ],
       "spotlight_title": "War Game Scenario Digest: Multi-Horizon Industry Impact",
-      "spotlight_body": "Two detailed paragraphs separated by double newlines (\\n\\n) (~150-180 words) summarizing affected sectors, transit/capacity impacts, and cascading risks from the War Game scenario.",
+      "spotlight_body": "Thorough, detailed paragraphs separated by double newlines (\\n\\n) explaining all affected industries, transit/capacity impacts, and cascading risks from the War Game scenario across 1-to-6-month horizons.",
       "sector_briefs": [
-        {{"title": "1. Geopolitics & Trade Policy", "text": "Detailed 3-4 sentence brief (~65 words) covering tariffs, trade rules, customs enforcement, and geopolitical shifts."}},
-        {{"title": "2. Natural Disasters & Climate", "text": "Detailed 3-4 sentence brief (~65 words) covering weather, climate, and seasonal corridor disruptions."}},
-        {{"title": "3. Logistics & Infrastructure", "text": "Detailed 3-4 sentence brief (~65 words) covering maritime ports, rail freight, air cargo, roads, and warehouses."}},
-        {{"title": "4. Labor & Economic Factors", "text": "Detailed 3-4 sentence brief (~65 words) covering freight rates, fuel costs, inflation, and labor dynamics."}},
-        {{"title": "5. Public Health & Safety", "text": "Detailed 3-4 sentence brief (~65 words) covering cold chain integrity, safety standards, and regulatory compliance."}}
+        {{"title": "1. Geopolitics & Trade Policy", "text": "Thorough, detailed summary covering all tariffs, trade rules, customs enforcement, and geopolitical shifts from this cycle."}},
+        {{"title": "2. Natural Disasters & Climate", "text": "Thorough, detailed summary covering all weather, climate, and seasonal corridor disruptions from this cycle."}},
+        {{"title": "3. Logistics & Infrastructure", "text": "Thorough, detailed summary covering maritime ports, rail freight, air cargo, roads, and warehouse infrastructure from this cycle."}},
+        {{"title": "4. Labor & Economic Factors", "text": "Thorough, detailed summary covering freight rates, fuel costs, inflation, and labor dynamics from this cycle."}},
+        {{"title": "5. Public Health & Safety", "text": "Thorough, detailed summary covering cold chain integrity, safety standards, and regulatory compliance from this cycle."}}
       ],
       "playbook": {{
-        "immediate_30d": "Detailed 2-sentence immediate 30-day mitigation action from the War Game.",
-        "tactical_90d": "Detailed 2-sentence tactical 90-day capacity/routing action from the War Game.",
-        "structural_180d": "Detailed 2-sentence structural 180-day resilience/sourcing action from the War Game."
+        "immediate_30d": "Detailed immediate 30-day mitigation action and expected operational effect.",
+        "tactical_90d": "Detailed tactical 90-day capacity/routing action and expected operational effect.",
+        "structural_180d": "Detailed structural 180-day resilience/sourcing action and expected operational effect."
       }},
       "market_moves": [
         {{"label": "Riyadh Air", "value": -34}},
@@ -241,13 +245,8 @@ def ai_draft_newsletter(report_obj, api_key):
         "Medium-Term (3M)": 4,
         "Structural (6M+)": 3
       }},
-      "references": "Numbered list of primary publications cited across both reports."
+      "references": "Full numbered list of primary publications cited across both reports."
     }}
-
-    RULES:
-    - Keep "label" in "market_moves" concise (max 15 chars) so chart labels stay crisp and never collide.
-    - Pick DIFFERENT themes for "lead_photo_theme" and "secondary_photo_theme".
-    - Never use the '$' symbol; write 'USD ' instead.
 
     FULL WEEKLY DISRUPTION REPORT:
     {master_txt}
@@ -265,12 +264,12 @@ def ai_draft_newsletter(report_obj, api_key):
         raw = raw[:-3]
     return json.loads(raw.strip())
 
-# --- HIGH-DEFINITION (300 DPI) COLLISION-FREE CHARTS ---
+# --- COMPACT HIGH-DEFINITION (300 DPI) COLLISION-FREE CHARTS ---
 PAPER_HEX = "#F4F1EA"
 CHART_DPI = 300
 
 def render_market_moves_chart(moves_list):
-    fig, ax = plt.subplots(figsize=(3.6, 2.2), dpi=CHART_DPI)
+    fig, ax = plt.subplots(figsize=(3.5, 1.65), dpi=CHART_DPI)
     fig.patch.set_facecolor(PAPER_HEX)
     ax.set_facecolor(PAPER_HEX)
 
@@ -278,8 +277,8 @@ def render_market_moves_chart(moves_list):
     vals = [float(m["value"]) for m in moves_list]
     colors = ["#8B1E1E" if v < 0 else "#1B4332" for v in vals]
 
-    bars = ax.barh(labels, vals, color=colors, height=0.52)
-    ax.axvline(0, color="#222222", linewidth=1.0)
+    bars = ax.barh(labels, vals, color=colors, height=0.5)
+    ax.axvline(0, color="#222222", linewidth=0.9)
     ax.invert_yaxis()
 
     min_v = min(vals + [0.0])
@@ -291,8 +290,8 @@ def render_market_moves_chart(moves_list):
     for spine in ["top", "right", "left"]:
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#555555")
-    ax.tick_params(axis="both", labelsize=7.5, colors="#1A1A1A")
-    ax.set_xlabel("% Change / Shift", fontsize=7, color="#333333")
+    ax.tick_params(axis="both", labelsize=7, colors="#1A1A1A")
+    ax.set_xlabel("% Change / Shift", fontsize=6.5, color="#333333")
 
     for bar, v in zip(bars, vals):
         pad = span * 0.03 if v >= 0 else -span * 0.03
@@ -304,18 +303,18 @@ def render_market_moves_chart(moves_list):
             f"{sign}{v:.0f}%",
             va="center",
             ha=ha,
-            fontsize=7.2,
+            fontsize=6.8,
             fontweight="bold",
             color="#111111"
         )
 
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=CHART_DPI, bbox_inches="tight", pad_inches=0.08)
+    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=CHART_DPI, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
 def render_severity_chart(severity_dict):
-    fig, ax = plt.subplots(figsize=(3.7, 2.0), dpi=CHART_DPI)
+    fig, ax = plt.subplots(figsize=(3.6, 1.45), dpi=CHART_DPI)
     fig.patch.set_facecolor(PAPER_HEX)
     ax.set_facecolor(PAPER_HEX)
 
@@ -323,26 +322,26 @@ def render_severity_chart(severity_dict):
     scores = [float(severity_dict[m]) for m in modes]
     colors = ["#8B1E1E" if s >= 8 else ("#B45309" if s >= 6 else "#2D3748") for s in scores]
 
-    bars = ax.barh(modes, scores, color=colors, height=0.52)
+    bars = ax.barh(modes, scores, color=colors, height=0.5)
     ax.set_xlim(0, 12.2)
     ax.invert_yaxis()
     ax.grid(axis="x", linestyle="--", linewidth=0.5, color="#CFCBC0")
     for spine in ["top", "right", "left"]:
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#555555")
-    ax.tick_params(axis="both", labelsize=7.8, colors="#1A1A1A")
-    ax.set_xlabel("Severity Score (1–10)", fontsize=7.2, color="#333333")
+    ax.tick_params(axis="both", labelsize=7.2, colors="#1A1A1A")
+    ax.set_xlabel("Severity Score (1–10)", fontsize=6.5, color="#333333")
 
     for bar, s in zip(bars, scores):
-        ax.text(s + 0.3, bar.get_y() + bar.get_height() / 2, f"{s:.0f}/10", va="center", ha="left", fontsize=7.5, fontweight="bold", color="#111111")
+        ax.text(s + 0.3, bar.get_y() + bar.get_height() / 2, f"{s:.0f}/10", va="center", ha="left", fontsize=7, fontweight="bold", color="#111111")
 
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=CHART_DPI, bbox_inches="tight", pad_inches=0.08)
+    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=CHART_DPI, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
 def render_horizon_chart(horizon_dict):
-    fig, ax = plt.subplots(figsize=(3.7, 2.0), dpi=CHART_DPI)
+    fig, ax = plt.subplots(figsize=(3.6, 1.45), dpi=CHART_DPI)
     fig.patch.set_facecolor(PAPER_HEX)
     ax.set_facecolor(PAPER_HEX)
 
@@ -351,28 +350,28 @@ def render_horizon_chart(horizon_dict):
     max_c = max(counts + [1])
     colors = ["#1A1A1A", "#5C5C5C", "#8B1E1E"]
 
-    bars = ax.bar(labels, counts, color=colors[:len(labels)], width=0.48)
+    bars = ax.bar(labels, counts, color=colors[:len(labels)], width=0.44)
     ax.set_ylim(0, max_c * 1.28)
     ax.grid(axis="y", linestyle="--", linewidth=0.5, color="#CFCBC0")
     for spine in ["top", "right", "left"]:
         ax.spines[spine].set_visible(False)
     ax.spines["bottom"].set_color("#555555")
-    ax.tick_params(axis="x", labelsize=7.5, colors="#1A1A1A")
-    ax.tick_params(axis="y", labelsize=7.5, colors="#1A1A1A")
-    ax.set_ylabel("Active Risks", fontsize=7.2, color="#333333")
+    ax.tick_params(axis="x", labelsize=7, colors="#1A1A1A")
+    ax.tick_params(axis="y", labelsize=7, colors="#1A1A1A")
+    ax.set_ylabel("Active Risks", fontsize=6.5, color="#333333")
 
     for bar, c in zip(bars, counts):
-        ax.text(bar.get_x() + bar.get_width() / 2, c + max_c * 0.04, str(c), ha="center", va="bottom", fontsize=8, fontweight="bold", color="#111111")
+        ax.text(bar.get_x() + bar.get_width() / 2, c + max_c * 0.04, str(c), ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#111111")
 
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=CHART_DPI, bbox_inches="tight", pad_inches=0.08)
+    fig.savefig(buf, format="png", facecolor=PAPER_HEX, dpi=CHART_DPI, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-# --- NEWSPAPER BODY BUILDER WITH EXECUTIVE SUMMARY BOX ---
+# --- NEWSPAPER BODY BUILDER ---
 def build_broadsheet_inner_html(
-    masthead, subtitle, meta_bar, kpi_strip,
-    headline, subheadline, exec_summary, pull_quote, body_text, takeaway_text,
+    masthead, subtitle, exec_summary, meta_bar, kpi_strip,
+    headline, subheadline, pull_quote, body_text, takeaway_text,
     quick_bites, watchlist_items,
     spotlight_title, spotlight_body,
     sector_briefs, playbook, references_text,
@@ -383,6 +382,15 @@ def build_broadsheet_inner_html(
 ):
     esc = html.escape
     logo_img_tag = f'<img src="data:image/png;base64,{logo_b64}" class="masthead-logo" alt="Logo" />' if logo_b64 else ""
+
+    exec_header_html = ""
+    if exec_summary.strip():
+        exec_header_html = f"""
+        <div class="masthead-exec">
+            <div class="masthead-exec-title">Weekly Supply Chain Disruption Report Executive Summary</div>
+            <p class="masthead-exec-text">{esc(exec_summary.strip())}</p>
+        </div>
+        """
 
     lead_photo_block = ""
     if lead_photo_b64:
@@ -395,10 +403,6 @@ def build_broadsheet_inner_html(
         sec_photo_block = f'<div class="sec-photo-wrap"><img src="data:image/jpeg;base64,{sec_photo_b64}" class="sec-photo" alt="Spotlight Photo" />{cap2}</div>'
 
     subhead_html = f'<div class="subheadline">{esc(subheadline)}</div>' if subheadline.strip() else ""
-    exec_box_html = (
-        f'<div class="exec-box"><div class="exec-title">Weekly Supply Chain Disruption Report Executive Summary</div><p>{esc(exec_summary.strip())}</p></div>'
-        if exec_summary.strip() else ""
-    )
     quote_block = f'<blockquote class="pull-quote">“{esc(pull_quote.strip())}”</blockquote>' if pull_quote.strip() else ""
     paragraphs_html = "".join(f"<p>{esc(p.strip())}</p>" for p in body_text.split("\n") if p.strip())
     spotlight_paras_html = "".join(f"<p>{esc(p.strip())}</p>" for p in spotlight_body.split("\n") if p.strip())
@@ -456,6 +460,8 @@ def build_broadsheet_inner_html(
             </tr>
         </table>
 
+        {exec_header_html}
+
         <div class="meta-bar">{esc(meta_bar)}</div>
 
         <table class="kpi-table">
@@ -473,7 +479,6 @@ def build_broadsheet_inner_html(
                     <div class="sec-label">LEAD DISPATCH</div>
                     <h2 class="headline">{esc(headline)}</h2>
                     {subhead_html}
-                    {exec_box_html}
                     {lead_photo_block}
                     {quote_block}
                     <div class="story-body">{paragraphs_html}</div>
@@ -484,7 +489,7 @@ def build_broadsheet_inner_html(
                 </td>
                 <td class="right-col">
                     <div class="sec-label">BY THE NUMBERS — MARKET MOVES</div>
-                    <img src="data:image/png;base64,{chart_moves_b64}" class="chart-img" alt="Market Moves" />
+                    <img src="data:image/png;base64,{chart_moves_b64}" class="chart-img-sm" alt="Market Moves" />
                     <hr class="right-rule" />
                     <div class="sec-label">QUICK BITES</div>
                     <ul class="right-list">{bites_html}</ul>
@@ -499,11 +504,11 @@ def build_broadsheet_inner_html(
             <tr>
                 <td class="analytics-left">
                     <div class="sec-label">DISRUPTION SEVERITY BY MODE (1–10)</div>
-                    <img src="data:image/png;base64,{chart_sev_b64}" class="chart-img" alt="Severity Index" />
+                    <img src="data:image/png;base64,{chart_sev_b64}" class="chart-img-compact" alt="Severity Index" />
                 </td>
                 <td class="analytics-right">
                     <div class="sec-label">IMPACT HORIZON (1M / 3M / 6M+)</div>
-                    <img src="data:image/png;base64,{chart_hor_b64}" class="chart-img" alt="Impact Horizon" />
+                    <img src="data:image/png;base64,{chart_hor_b64}" class="chart-img-compact" alt="Impact Horizon" />
                 </td>
             </tr>
         </table>
@@ -564,7 +569,7 @@ BROADSHEET_CSS = """
         print-color-adjust: exact;
     }
     #broadsheet-root {
-        width: 860px;
+        width: 900px;
         background: #F4F1EA;
         padding: 15px 22px;
     }
@@ -572,10 +577,24 @@ BROADSHEET_CSS = """
     .logo-cell { width: 58px; vertical-align: middle; padding-right: 10px; }
     .masthead-logo { width: 48px; height: 48px; object-fit: contain; display: block; }
     .masthead-title {
-        font-weight: 900; font-size: 33px; letter-spacing: 0.4px;
+        font-weight: 900; font-size: 34px; letter-spacing: 0.4px;
         line-height: 1.05; margin: 0; color: #0D0D0D; text-align: center;
     }
     .masthead-sub { font-size: 11.5px; color: #2B2B2B; margin: 2px 0 0 0; text-align: center; }
+    .masthead-exec {
+        border-top: 1px solid #B5B0A2;
+        padding: 4px 12px 2px 12px;
+        margin: 4px 0 5px 0;
+        text-align: center;
+    }
+    .masthead-exec-title {
+        font-weight: 700; font-size: 10.2px; text-transform: uppercase;
+        letter-spacing: 0.5px; color: #8B1E1E; margin-bottom: 1.5px;
+    }
+    .masthead-exec-text {
+        font-size: 9.8px; font-style: italic; line-height: 1.3;
+        color: #222222; margin: 0;
+    }
     .meta-bar {
         border-top: 2px solid #1A1A1A; border-bottom: 1px solid #1A1A1A;
         text-align: center; padding: 3.5px 0; font-size: 10.5px; color: #1A1A1A;
@@ -591,9 +610,9 @@ BROADSHEET_CSS = """
     .kpi-table strong { color: #8B1E1E; }
     .two-col-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
     .left-col {
-        width: 63%; vertical-align: top; padding-right: 13px; border-right: 1.5px solid #2A2A2A;
+        width: 65%; vertical-align: top; padding-right: 13px; border-right: 1.5px solid #2A2A2A;
     }
-    .right-col { width: 37%; vertical-align: top; padding-left: 13px; }
+    .right-col { width: 35%; vertical-align: top; padding-left: 13px; }
     .sec-label {
         font-weight: 700; font-size: 10px; letter-spacing: 0.5px;
         text-transform: uppercase; margin: 0 0 4px 0; color: #111111;
@@ -606,69 +625,59 @@ BROADSHEET_CSS = """
         font-size: 10.5px; font-style: italic; color: #333333;
         margin: 0 0 6px 0; line-height: 1.3;
     }
-    .exec-box {
-        border: 1.2px solid #8B1E1E; background: #ECE8DD;
-        padding: 6px 9px; margin-bottom: 7px;
-    }
-    .exec-title {
-        font-weight: 700; font-size: 9.6px; text-transform: uppercase;
-        color: #8B1E1E; margin-bottom: 2px;
-    }
-    .exec-box p {
-        font-size: 9.6px; line-height: 1.34; margin: 0; text-align: justify; color: #151515;
-    }
     .story-photo-wrap { margin: 0 0 6px 0; }
     .story-photo {
-        width: 100%; height: 96px; object-fit: cover;
+        width: 100%; height: 92px; object-fit: cover;
         border: 1.2px solid #222222; display: block;
     }
-    .photo-caption { font-size: 8.4px; font-style: italic; color: #444444; margin-top: 2px; }
+    .photo-caption { font-size: 8.3px; font-style: italic; color: #444444; margin-top: 2px; }
     .pull-quote {
         margin: 5px 0 6px 0; padding: 5px 10px;
         border-left: 3px solid #8B1E1E; font-style: italic;
-        font-size: 11.5px; line-height: 1.28; background: #ECE8DD;
+        font-size: 11.4px; line-height: 1.28; background: #ECE8DD;
     }
     .story-body p {
-        font-size: 10.2px; line-height: 1.42;
+        font-size: 10.1px; line-height: 1.4;
         margin: 0 0 5px 0; text-align: justify; color: #181818;
     }
     .takeaway-box {
-        border: 1.5px solid #1A1A1A; padding: 6.5px 9.5px;
+        border: 1.5px solid #1A1A1A; padding: 6px 9px;
         margin-top: 5px; background-color: #ECE8DD;
     }
-    .takeaway-box .sec-label { margin-bottom: 2px; font-size: 9.5px; }
-    .takeaway-box p { font-size: 9.9px; font-style: italic; line-height: 1.34; margin: 0; }
-    .chart-img { width: 100%; height: auto; display: block; margin-bottom: 5px; }
-    .right-rule { border: none; border-top: 1px solid #2A2A2A; margin: 7px 0; }
+    .takeaway-box .sec-label { margin-bottom: 2px; font-size: 9.4px; }
+    .takeaway-box p { font-size: 9.8px; font-style: italic; line-height: 1.33; margin: 0; }
+    .chart-img-sm { width: 92%; max-height: 112px; object-fit: contain; display: block; margin: 0 auto 4px auto; }
+    .chart-img-compact { width: 84%; max-height: 98px; object-fit: contain; display: block; margin: 0 auto 3px auto; }
+    .right-rule { border: none; border-top: 1px solid #2A2A2A; margin: 6px 0; }
     .right-list { padding-left: 13px; margin: 0; }
-    .right-list li { font-size: 9.9px; line-height: 1.33; margin-bottom: 4px; }
+    .right-list li { font-size: 9.8px; line-height: 1.32; margin-bottom: 4px; }
     .analytics-table {
         width: 100%; border-collapse: collapse;
         border-top: 1.5px solid #1A1A1A; border-bottom: 1.5px solid #1A1A1A;
-        margin-bottom: 8px;
+        margin-bottom: 7px;
     }
     .analytics-left {
-        width: 50%; vertical-align: top; padding: 6px 11px 4px 0; border-right: 1.5px solid #2A2A2A;
+        width: 50%; vertical-align: top; padding: 5px 10px 4px 0; border-right: 1.5px solid #2A2A2A;
     }
-    .analytics-right { width: 50%; vertical-align: top; padding: 6px 0 4px 11px; }
+    .analytics-right { width: 50%; vertical-align: top; padding: 5px 0 4px 10px; }
     .spotlight-table {
         width: 100%; border-collapse: collapse;
-        border-bottom: 1.5px solid #1A1A1A; margin-bottom: 8px;
+        border-bottom: 1.5px solid #1A1A1A; margin-bottom: 7px;
     }
-    .spot-photo-td { width: 25%; vertical-align: top; padding: 0 11px 6px 0; }
-    .spot-text-td { width: 75%; vertical-align: top; padding-bottom: 6px; }
+    .spot-photo-td { width: 24%; vertical-align: top; padding: 0 11px 6px 0; }
+    .spot-text-td { width: 76%; vertical-align: top; padding-bottom: 6px; }
     .sec-photo {
-        width: 100%; height: 78px; object-fit: cover;
+        width: 100%; height: 74px; object-fit: cover;
         border: 1.2px solid #222222; display: block;
     }
     .spotlight-head {
-        font-weight: 900; font-size: 14px; line-height: 1.15;
-        margin: 0 0 3.5px 0; color: #0D0D0D;
+        font-weight: 900; font-size: 13.8px; line-height: 1.15;
+        margin: 0 0 3px 0; color: #0D0D0D;
     }
     .spot-text-td p {
-        font-size: 9.9px; line-height: 1.36; margin: 0 0 4px 0; text-align: justify;
+        font-size: 9.8px; line-height: 1.35; margin: 0 0 4px 0; text-align: justify;
     }
-    .briefs-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+    .briefs-table { width: 100%; border-collapse: collapse; margin-bottom: 7px; }
     .brief-cell {
         width: 49%; vertical-align: top;
         border-top: 1px solid #B5B0A2; padding: 4px 6px 3px 6px;
@@ -676,23 +685,23 @@ BROADSHEET_CSS = """
     .brief-gap { width: 2%; }
     .brief-full { width: 100%; }
     .brief-title {
-        font-weight: 700; font-size: 9.7px; text-transform: uppercase;
+        font-weight: 700; font-size: 9.6px; text-transform: uppercase;
         color: #8B1E1E; margin-bottom: 1.5px;
     }
     .brief-text {
-        font-size: 9.5px; line-height: 1.33; margin: 0; text-align: justify; color: #1D1D1D;
+        font-size: 9.4px; line-height: 1.32; margin: 0; text-align: justify; color: #1D1D1D;
     }
     .playbook-box {
         border: 1.5px solid #1A1A1A; background: #ECE8DD;
-        padding: 6.5px 9.5px; margin-bottom: 6px;
+        padding: 6px 9px; margin-bottom: 5px;
     }
-    .pb-table { width: 100%; border-collapse: collapse; margin-top: 2.5px; }
+    .pb-table { width: 100%; border-collapse: collapse; margin-top: 2px; }
     .pb-td { width: 33.33%; vertical-align: top; border-left: 2px solid #8B1E1E; padding: 0 8px; }
-    .pb-head { font-size: 9.2px; font-weight: 700; text-transform: uppercase; color: #8B1E1E; margin-bottom: 1.5px; }
-    .pb-body { font-size: 9.2px; line-height: 1.31; margin: 0; color: #181818; }
+    .pb-head { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #8B1E1E; margin-bottom: 1.5px; }
+    .pb-body { font-size: 9.1px; line-height: 1.3; margin: 0; color: #181818; }
     .footer {
-        border-top: 1.5px solid #1A1A1A; padding-top: 4px;
-        font-size: 9.1px; color: #1A1A1A;
+        border-top: 1.5px solid #1A1A1A; padding-top: 3.5px;
+        font-size: 9px; color: #1A1A1A;
     }
 """
 
@@ -713,6 +722,17 @@ def build_preview_html(inner_html):
     """
 
 def render_single_page_hd_pdf(inner_html):
+    # Dynamically calibrate scale based on content length so any weekly detail volume fits on 1 HD page
+    text_len = len(re.sub(r"<[^>]+>", "", inner_html))
+    if text_len > 6200:
+        scale_val = 0.46
+    elif text_len > 5000:
+        scale_val = 0.50
+    elif text_len > 4000:
+        scale_val = 0.54
+    else:
+        scale_val = 0.58
+
     pdf_doc_html = f"""
     <!DOCTYPE html>
     <html>
@@ -733,8 +753,8 @@ def render_single_page_hd_pdf(inner_html):
                 background: #F4F1EA;
             }}
             .single-page-scaler {{
-                width: 860px;
-                transform: scale(0.55);
+                width: 900px;
+                transform: scale({scale_val});
                 transform-origin: top left;
                 padding: 12px 18px;
             }}
@@ -852,9 +872,9 @@ if os.path.exists(json_path):
 
             # --- TAB 3: NEWSLETTER STUDIO ---
             with tab_newsletter:
-                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Real-Newspaper Single-Page HD Broadsheet")
+                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Full-Detail Single-Page HD Broadsheet")
                 latest_rep = cycles_dict[selected_cycle][0] if cycles_dict[selected_cycle] else {}
-                draft_key = f"nl_exec1p_draft_{selected_cycle}"
+                draft_key = f"nl_full1p_draft_{selected_cycle}"
 
                 if draft_key not in st.session_state:
                     raw_master = latest_rep.get("master_report", "").replace("#", "").replace("*", "")
@@ -864,11 +884,11 @@ if os.path.exists(json_path):
                         "primary_chokepoint": "Middle East / US Ports",
                         "lead_photo_theme": "Maritime Ports",
                         "secondary_photo_theme": "Rail Freight",
+                        "exec_summary": "A synthesis of global supply chain disruptions, regulatory shifts, and tech developments across rail, FMCG packaged foods, cold chain, warehouse automation, and maritime ports.",
                         "headline": "Global Freight Enters Structural Realignment",
                         "subheadline": "Compounding maritime rerouting, air cargo contraction, and customs compliance friction reshape global trade.",
-                        "exec_summary": "Synthesizes global supply chain disruptions, regulatory shifts, macro-economic forces, and technological developments across monitored channels, emphasizing Railway Infrastructure, Packaged Foods (FMCG), Cold Chain Logistics, Warehouse Automation, and Maritime Ports.",
                         "pull_quote": "Shippers can no longer treat chokepoint volatility as temporary; multi-modal contingency routing is now a permanent baseline.",
-                        "body_paragraphs": " ".join(raw_master.split()[:175]) if raw_master.strip() else "Click 'Auto-Fill Full Meta-Synthesis with AI' above to generate a detailed single-page newspaper issue from this cycle's Disruption Archive and War Game data.",
+                        "body_paragraphs": " ".join(raw_master.split()[:260]) if raw_master.strip() else "Click 'Auto-Fill Full Meta-Synthesis with AI' above to generate a complete, detailed newspaper edition from this cycle's Disruption Archive and War Game data.",
                         "strategic_takeaway": "Diversify port pairings immediately, pre-book cold chain rail and air capacity, and enforce dual-carrier SLAs across high-risk corridors for the next 90 days.",
                         "quick_bites": [
                             "Riyadh outbound air cargo capacity dropped 34% within 24 hours",
@@ -913,11 +933,11 @@ if os.path.exists(json_path):
                     if not api_key:
                         st.error("GEMINI_API_KEY not found in Streamlit Secrets.")
                     else:
-                        with st.spinner("Drafting detailed single-page newspaper issue from live intelligence..."):
+                        with st.spinner("Drafting full-detail newspaper edition from live intelligence..."):
                             try:
                                 st.session_state[draft_key] = ai_draft_newsletter(latest_rep, api_key)
-                                st.session_state.pop(f"pdf_exec1p_{selected_cycle}", None)
-                                st.success("Detailed newspaper issue drafted from live intelligence!")
+                                st.session_state.pop(f"pdf_full1p_{selected_cycle}", None)
+                                st.success("Full-detail newspaper edition drafted from live intelligence!")
                                 st.rerun()
                             except Exception as e:
                                 st.error(f"Auto-draft failed: {str(e)}")
@@ -930,17 +950,17 @@ if os.path.exists(json_path):
                     st.subheader("✏️ Edit Broadsheet")
                     masthead_txt = st.text_input("Masthead:", "THE A.S.E.R.K.A.R. WEEKLY")
                     subtitle_txt = st.text_input("Subtitle:", "Anticipatory Supply-chain Engine for Risk & Automated Resilience")
+                    exec_sum_txt = st.text_area("Weekly Supply Chain Disruption Report Executive Summary:", draft.get("exec_summary", ""), height=68)
                     meta_txt = st.text_input("Edition Bar:", f"Vol. 1 | Weekly Intelligence Broadsheet | {selected_cycle}")
 
-                    with st.expander("1. KPI Strip, Executive Summary & Lead Story", expanded=True):
+                    with st.expander("1. KPI Strip & Lead Story", expanded=True):
                         kpi_risk = st.text_input("Risk Level:", draft.get("risk_level", "ELEVATED"))
                         kpi_mode = st.text_input("Top Mode:", draft.get("top_mode", "Maritime & Air Cargo"))
                         kpi_choke = st.text_input("Primary Chokepoint:", draft.get("primary_chokepoint", "Global"))
                         headline_txt = st.text_input("Headline:", draft.get("headline", ""))
                         subheadline_txt = st.text_input("Sub-headline:", draft.get("subheadline", ""))
-                        exec_sum_txt = st.text_area("Weekly Supply Chain Disruption Report Executive Summary:", draft.get("exec_summary", ""), height=85)
                         quote_txt = st.text_input("Pull Quote:", draft.get("pull_quote", ""))
-                        body_txt = st.text_area("Lead Story Body:", draft.get("body_paragraphs", ""), height=185)
+                        body_txt = st.text_area("Lead Story Body:", draft.get("body_paragraphs", ""), height=220)
                         takeaway_txt = st.text_area("Strategic Takeaway:", draft.get("strategic_takeaway", ""), height=75)
 
                     with st.expander("2. Relevant Pictures (Lead & War Game)"):
@@ -989,12 +1009,12 @@ if os.path.exists(json_path):
 
                     with st.expander("4. War Game Digest & All 5 Archive Vectors"):
                         spot_title = st.text_input("War Game Digest Title:", draft.get("spotlight_title", ""))
-                        spot_body = st.text_area("War Game Digest Body:", draft.get("spotlight_body", ""), height=110)
+                        spot_body = st.text_area("War Game Digest Body:", draft.get("spotlight_body", ""), height=120)
                         briefs = draft.get("sector_briefs", [])
                         edited_briefs = []
                         for idx, b in enumerate(briefs[:5]):
                             bt = st.text_input(f"Vector {idx+1} Title:", b.get("title", ""), key=f"bt_{idx}")
-                            bx = st.text_area(f"Vector {idx+1} Summary:", b.get("text", ""), height=65, key=f"bx_{idx}")
+                            bx = st.text_area(f"Vector {idx+1} Summary:", b.get("text", ""), height=75, key=f"bx_{idx}")
                             edited_briefs.append({"title": bt, "text": bx})
 
                     with st.expander("5. Mitigation Playbook & References"):
@@ -1020,11 +1040,11 @@ if os.path.exists(json_path):
                     inner_html = build_broadsheet_inner_html(
                         masthead=masthead_txt,
                         subtitle=subtitle_txt,
+                        exec_summary=exec_sum_txt,
                         meta_bar=meta_txt,
                         kpi_strip=kpi_data,
                         headline=headline_txt,
                         subheadline=subheadline_txt,
-                        exec_summary=exec_sum_txt,
                         pull_quote=quote_txt,
                         body_text=body_txt,
                         takeaway_text=takeaway_txt,
@@ -1045,7 +1065,7 @@ if os.path.exists(json_path):
                         sec_photo_caption=sec_cap_txt
                     )
 
-                    pdf_key = f"pdf_exec1p_{selected_cycle}"
+                    pdf_key = f"pdf_full1p_{selected_cycle}"
                     if st.button("📄 Build Single-Page HD PDF", type="primary", use_container_width=True):
                         with st.spinner("Rendering high-definition single-page PDF..."):
                             try:
