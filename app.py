@@ -171,13 +171,13 @@ def fetch_url_as_b64(url):
         pass
     return None
 
-# --- FULL-DETAIL AI SECOND-LAYER META-SYNTHESIS ---
+# --- DETAILED AI SECOND-LAYER META-SYNTHESIS ---
 def ai_draft_newsletter(report_obj, api_key):
     master_txt = report_obj.get("master_report", "")
     wg_txt = extract_wargame_text(report_obj.get("wargame_scenario", ""))
     prompt = f"""
-    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', a prestigious, comprehensive global supply chain broadsheet.
-    Perform a COMPLETE SECOND-LAYER META-SYNTHESIS of BOTH the Weekly Disruption Report AND the War Game Scenario so that ALL details, figures, chokepoints, industries, all 5 archive categories, and all mitigation horizons are preserved and summarized cleanly—without dropping important facts.
+    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', a rich, authoritative global supply chain broadsheet.
+    Perform a thorough SECOND-LAYER META-SYNTHESIS of BOTH the Weekly Disruption Report AND the War Game Scenario so the issue includes concrete figures, corridors, industries, all 5 archive categories, and all mitigation horizons—fitting cleanly onto ONE single HD page while photos are kept compact.
 
     Return STRICTLY a valid raw JSON object (no markdown fences, no commentary) with these exact keys:
     {{
@@ -189,29 +189,29 @@ def ai_draft_newsletter(report_obj, api_key):
       "headline": "Punchy 6-9 word macro headline",
       "subheadline": "Detailed 1-sentence deck covering the full cross-mode impact",
       "pull_quote": "Sharp 16-22 word analytical quote capturing the week's core tension",
-      "body_paragraphs": "Four rich, detailed newspaper paragraphs separated by double newlines (\\n\\n) (~280-340 words) synthesizing the macro disruption story, ports, rail, air cargo, cold chain, and automation.",
+      "body_paragraphs": "Four rich, specific newspaper paragraphs separated by double newlines (\\n\\n) (~310-360 words) covering macro disruptions, tariffs/trade corridors, ocean & rail congestion, air/cold chain shifts, and warehouse automation/security.",
       "strategic_takeaway": "2-3 detailed sentences giving concrete executive mitigation guidance.",
       "quick_bites": [
-        "Detailed fact/stat 1 (10-14 words)",
-        "Detailed fact/stat 2 (10-14 words)",
-        "Detailed fact/stat 3 (10-14 words)",
-        "Detailed fact/stat 4 (10-14 words)",
-        "Detailed fact/stat 5 (10-14 words)"
+        "Detailed fact/stat 1 (11-15 words)",
+        "Detailed fact/stat 2 (11-15 words)",
+        "Detailed fact/stat 3 (11-15 words)",
+        "Detailed fact/stat 4 (11-15 words)",
+        "Detailed fact/stat 5 (11-15 words)"
       ],
       "watchlist": [
-        "High: Risk 1 — detailed operational trigger & impact",
-        "High: Risk 2 — detailed operational trigger & impact",
-        "Med: Risk 3 — detailed operational trigger & impact",
-        "Watch: Risk 4 — detailed operational trigger & impact"
+        "High: Risk 1 — specific corridor, trigger, and impact",
+        "High: Risk 2 — specific corridor, trigger, and impact",
+        "Med: Risk 3 — specific corridor, trigger, and impact",
+        "Watch: Risk 4 — specific corridor, trigger, and impact"
       ],
       "spotlight_title": "War Game Digest: Cross-Industry Exposure & Scenario Analysis",
-      "spotlight_body": "Two detailed paragraphs separated by double newlines (\\n\\n) (~130-160 words) summarizing every affected industry, duration impact, and cascading risk from the War Game table.",
+      "spotlight_body": "Two detailed paragraphs separated by double newlines (\\n\\n) (~150-180 words) summarizing every affected industry, duration impact, and cascading risk from the War Game table.",
       "sector_briefs": [
-        {{"title": "1. Geopolitics & Trade Policy", "text": "Detailed 3-sentence summary (~55 words) covering all geopolitical, tariff, and customs developments."}},
-        {{"title": "2. Natural Disasters & Climate", "text": "Detailed 3-sentence summary (~55 words) covering all weather, climate, and seasonal risks."}},
-        {{"title": "3. Logistics & Infrastructure", "text": "Detailed 3-sentence summary (~55 words) covering maritime, rail, air, road, and warehouse infrastructure."}},
-        {{"title": "4. Labor & Economic Factors", "text": "Detailed 3-sentence summary (~55 words) covering freight rates, fuel, costs, and labor factors."}},
-        {{"title": "5. Public Health & Safety", "text": "Detailed 3-sentence summary (~55 words) covering cold chain safety, compliance, and health risks."}}
+        {{"title": "1. Geopolitics & Trade Policy", "text": "Detailed 3-4 sentence summary (~65 words) covering tariffs, trade rules, customs, and geopolitical developments."}},
+        {{"title": "2. Natural Disasters & Climate", "text": "Detailed 3-4 sentence summary (~65 words) covering weather, climate, and seasonal disruption signals."}},
+        {{"title": "3. Logistics & Infrastructure", "text": "Detailed 3-4 sentence summary (~65 words) covering maritime ports, rail, air cargo, roads, and warehouses."}},
+        {{"title": "4. Labor & Economic Factors", "text": "Detailed 3-4 sentence summary (~65 words) covering freight rates, fuel, costs, and labor pressures."}},
+        {{"title": "5. Public Health & Safety", "text": "Detailed 3-4 sentence summary (~65 words) covering cold chain integrity, safety, and regulatory compliance."}}
       ],
       "playbook": {{
         "immediate_30d": "Detailed 2-sentence immediate 30-day action plan from the War Game.",
@@ -554,124 +554,124 @@ BROADSHEET_CSS = """
         print-color-adjust: exact;
     }
     #broadsheet-root {
-        width: 820px;
+        width: 840px;
         background: #F4F1EA;
-        padding: 18px 24px;
+        padding: 16px 22px;
     }
     .masthead-table { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
-    .logo-cell { width: 62px; vertical-align: middle; padding-right: 12px; }
-    .masthead-logo { width: 52px; height: 52px; object-fit: contain; display: block; }
+    .logo-cell { width: 58px; vertical-align: middle; padding-right: 10px; }
+    .masthead-logo { width: 48px; height: 48px; object-fit: contain; display: block; }
     .masthead-title {
-        font-weight: 900; font-size: 34px; letter-spacing: 0.4px;
+        font-weight: 900; font-size: 33px; letter-spacing: 0.4px;
         line-height: 1.05; margin: 0; color: #0D0D0D; text-align: center;
     }
-    .masthead-sub { font-size: 12px; color: #2B2B2B; margin: 3px 0 0 0; text-align: center; }
+    .masthead-sub { font-size: 11.5px; color: #2B2B2B; margin: 2px 0 0 0; text-align: center; }
     .meta-bar {
         border-top: 2px solid #1A1A1A; border-bottom: 1px solid #1A1A1A;
-        text-align: center; padding: 4px 0; font-size: 11px; color: #1A1A1A;
+        text-align: center; padding: 3.5px 0; font-size: 10.5px; color: #1A1A1A;
     }
     .kpi-table {
         width: 100%; border-collapse: collapse;
-        border-bottom: 2px solid #1A1A1A; background: #ECE8DD; margin-bottom: 10px;
+        border-bottom: 2px solid #1A1A1A; background: #ECE8DD; margin-bottom: 9px;
     }
     .kpi-table td {
-        padding: 5px 8px; font-size: 10px; color: #111111; border-right: 1px solid #C8C3B6;
+        padding: 4.5px 8px; font-size: 9.8px; color: #111111; border-right: 1px solid #C8C3B6;
     }
     .kpi-table td:last-child { border-right: none; }
     .kpi-table strong { color: #8B1E1E; }
-    .two-col-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    .two-col-table { width: 100%; border-collapse: collapse; margin-bottom: 9px; }
     .left-col {
-        width: 63%; vertical-align: top; padding-right: 14px; border-right: 1.5px solid #2A2A2A;
+        width: 63%; vertical-align: top; padding-right: 13px; border-right: 1.5px solid #2A2A2A;
     }
-    .right-col { width: 37%; vertical-align: top; padding-left: 14px; }
+    .right-col { width: 37%; vertical-align: top; padding-left: 13px; }
     .sec-label {
-        font-weight: 700; font-size: 10.5px; letter-spacing: 0.6px;
-        text-transform: uppercase; margin: 0 0 5px 0; color: #111111;
+        font-weight: 700; font-size: 10px; letter-spacing: 0.5px;
+        text-transform: uppercase; margin: 0 0 4px 0; color: #111111;
     }
     .headline {
-        font-weight: 900; font-size: 26px; line-height: 1.08;
+        font-weight: 900; font-size: 25px; line-height: 1.08;
         margin: 0 0 4px 0; color: #0D0D0D;
     }
     .subheadline {
-        font-size: 11px; font-style: italic; color: #333333;
-        margin: 0 0 8px 0; line-height: 1.35;
+        font-size: 10.8px; font-style: italic; color: #333333;
+        margin: 0 0 7px 0; line-height: 1.32;
     }
-    .story-photo-wrap { margin: 0 0 8px 0; }
+    .story-photo-wrap { margin: 0 0 7px 0; }
     .story-photo {
-        width: 100%; height: 155px; object-fit: cover;
+        width: 100%; height: 118px; object-fit: cover;
         border: 1.2px solid #222222; display: block;
     }
-    .photo-caption { font-size: 9px; font-style: italic; color: #444444; margin-top: 2px; }
+    .photo-caption { font-size: 8.6px; font-style: italic; color: #444444; margin-top: 2px; }
     .pull-quote {
-        margin: 6px 0 8px 0; padding: 6px 11px;
+        margin: 5px 0 7px 0; padding: 5.5px 10px;
         border-left: 3px solid #8B1E1E; font-style: italic;
-        font-size: 12.5px; line-height: 1.32; background: #ECE8DD;
+        font-size: 12px; line-height: 1.3; background: #ECE8DD;
     }
     .story-body p {
-        font-size: 10.6px; line-height: 1.46;
-        margin: 0 0 6px 0; text-align: justify; color: #181818;
+        font-size: 10.4px; line-height: 1.44;
+        margin: 0 0 5.5px 0; text-align: justify; color: #181818;
     }
     .takeaway-box {
-        border: 1.5px solid #1A1A1A; padding: 8px 11px;
-        margin-top: 6px; background-color: #ECE8DD;
+        border: 1.5px solid #1A1A1A; padding: 7px 10px;
+        margin-top: 5px; background-color: #ECE8DD;
     }
-    .takeaway-box .sec-label { margin-bottom: 3px; font-size: 10px; }
-    .takeaway-box p { font-size: 10.3px; font-style: italic; line-height: 1.38; margin: 0; }
-    .chart-img { width: 100%; height: auto; display: block; margin-bottom: 6px; }
-    .right-rule { border: none; border-top: 1px solid #2A2A2A; margin: 8px 0; }
-    .right-list { padding-left: 14px; margin: 0; }
-    .right-list li { font-size: 10.2px; line-height: 1.35; margin-bottom: 5px; }
+    .takeaway-box .sec-label { margin-bottom: 2px; font-size: 9.6px; }
+    .takeaway-box p { font-size: 10px; font-style: italic; line-height: 1.35; margin: 0; }
+    .chart-img { width: 100%; height: auto; display: block; margin-bottom: 5px; }
+    .right-rule { border: none; border-top: 1px solid #2A2A2A; margin: 7px 0; }
+    .right-list { padding-left: 13px; margin: 0; }
+    .right-list li { font-size: 10px; line-height: 1.34; margin-bottom: 4.5px; }
     .analytics-table {
         width: 100%; border-collapse: collapse;
         border-top: 1.5px solid #1A1A1A; border-bottom: 1.5px solid #1A1A1A;
-        margin-bottom: 10px;
+        margin-bottom: 9px;
     }
     .analytics-left {
-        width: 50%; vertical-align: top; padding: 8px 12px 6px 0; border-right: 1.5px solid #2A2A2A;
+        width: 50%; vertical-align: top; padding: 7px 11px 5px 0; border-right: 1.5px solid #2A2A2A;
     }
-    .analytics-right { width: 50%; vertical-align: top; padding: 8px 0 6px 12px; }
+    .analytics-right { width: 50%; vertical-align: top; padding: 7px 0 5px 11px; }
     .spotlight-table {
         width: 100%; border-collapse: collapse;
-        border-bottom: 1.5px solid #1A1A1A; margin-bottom: 10px;
+        border-bottom: 1.5px solid #1A1A1A; margin-bottom: 9px;
     }
-    .spot-photo-td { width: 32%; vertical-align: top; padding: 0 12px 8px 0; }
-    .spot-text-td { width: 68%; vertical-align: top; padding-bottom: 8px; }
+    .spot-photo-td { width: 27%; vertical-align: top; padding: 0 11px 7px 0; }
+    .spot-text-td { width: 73%; vertical-align: top; padding-bottom: 7px; }
     .sec-photo {
-        width: 100%; height: 120px; object-fit: cover;
+        width: 100%; height: 92px; object-fit: cover;
         border: 1.2px solid #222222; display: block;
     }
     .spotlight-head {
-        font-weight: 900; font-size: 15px; line-height: 1.15;
-        margin: 0 0 5px 0; color: #0D0D0D;
+        font-weight: 900; font-size: 14.5px; line-height: 1.15;
+        margin: 0 0 4px 0; color: #0D0D0D;
     }
     .spot-text-td p {
-        font-size: 10.2px; line-height: 1.4; margin: 0 0 5px 0; text-align: justify;
+        font-size: 10px; line-height: 1.38; margin: 0 0 4px 0; text-align: justify;
     }
-    .briefs-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    .briefs-table { width: 100%; border-collapse: collapse; margin-bottom: 9px; }
     .brief-cell {
         width: 49%; vertical-align: top;
-        border-top: 1px solid #B5B0A2; padding: 5px 6px 4px 6px;
+        border-top: 1px solid #B5B0A2; padding: 4.5px 6px 3.5px 6px;
     }
     .brief-gap { width: 2%; }
     .brief-full { width: 100%; }
     .brief-title {
-        font-weight: 700; font-size: 10px; text-transform: uppercase;
+        font-weight: 700; font-size: 9.8px; text-transform: uppercase;
         color: #8B1E1E; margin-bottom: 2px;
     }
     .brief-text {
-        font-size: 9.8px; line-height: 1.36; margin: 0; text-align: justify; color: #1D1D1D;
+        font-size: 9.6px; line-height: 1.34; margin: 0; text-align: justify; color: #1D1D1D;
     }
     .playbook-box {
         border: 1.5px solid #1A1A1A; background: #ECE8DD;
-        padding: 8px 10px; margin-bottom: 8px;
+        padding: 7px 10px; margin-bottom: 7px;
     }
-    .pb-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .pb-table { width: 100%; border-collapse: collapse; margin-top: 3px; }
     .pb-td { width: 33.33%; vertical-align: top; border-left: 2px solid #8B1E1E; padding: 0 8px; }
-    .pb-head { font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #8B1E1E; margin-bottom: 2px; }
-    .pb-body { font-size: 9.5px; line-height: 1.34; margin: 0; color: #181818; }
+    .pb-head { font-size: 9.2px; font-weight: 700; text-transform: uppercase; color: #8B1E1E; margin-bottom: 2px; }
+    .pb-body { font-size: 9.3px; line-height: 1.32; margin: 0; color: #181818; }
     .footer {
-        border-top: 1.5px solid #1A1A1A; padding-top: 5px;
-        font-size: 9.5px; color: #1A1A1A;
+        border-top: 1.5px solid #1A1A1A; padding-top: 4px;
+        font-size: 9.2px; color: #1A1A1A;
     }
 """
 
@@ -692,8 +692,6 @@ def build_preview_html(inner_html):
     """
 
 def render_single_page_hd_pdf(inner_html):
-    # Scale the full 820px broadsheet onto a single A4 portrait page (595pt x 842pt)
-    # 820px @ 96dpi = 615pt wide -> scale ~0.68 fits full height onto 1 page cleanly
     pdf_doc_html = f"""
     <!DOCTYPE html>
     <html>
@@ -714,10 +712,10 @@ def render_single_page_hd_pdf(inner_html):
                 background: #F4F1EA;
             }}
             .single-page-scaler {{
-                width: 820px;
-                transform: scale(0.66);
+                width: 840px;
+                transform: scale(0.61);
                 transform-origin: top left;
-                padding: 14px 20px;
+                padding: 12px 18px;
             }}
         </style>
     </head>
@@ -896,7 +894,7 @@ if os.path.exists(json_path):
                         with st.spinner("Synthesizing full archive & War Game details for single-page HD broadsheet..."):
                             try:
                                 st.session_state[draft_key] = ai_draft_newsletter(latest_rep, api_key)
-                                st.session_state.pop(f"pdf_bytes_{selected_cycle}", None)
+                                st.session_state.pop(f"pdf_hd1p_{selected_cycle}", None)
                                 st.success("Full-detail broadsheet drafted from live intelligence!")
                                 st.rerun()
                             except Exception as e:
@@ -1040,7 +1038,7 @@ if os.path.exists(json_path):
                             use_container_width=True
                         )
 
-                    components.html(build_preview_html(inner_html), height=2050, scrolling=True)
+                    components.html(build_preview_html(inner_html), height=1950, scrolling=True)
 
             # --- TAB 4: SEARCH & QUERY ---
             with tab_search:
