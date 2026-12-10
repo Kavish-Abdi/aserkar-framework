@@ -171,13 +171,13 @@ def fetch_url_as_b64(url):
         pass
     return None
 
-# --- DETAILED AI SECOND-LAYER META-SYNTHESIS ---
+# --- SELF-CONTAINED FULL-CONTEXT AI META-SYNTHESIS ---
 def ai_draft_newsletter(report_obj, api_key):
     master_txt = report_obj.get("master_report", "")
     wg_txt = extract_wargame_text(report_obj.get("wargame_scenario", ""))
     prompt = f"""
-    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', a rich, authoritative global supply chain broadsheet.
-    Perform a thorough SECOND-LAYER META-SYNTHESIS of BOTH the Weekly Disruption Report AND the War Game Scenario so the issue includes concrete figures, corridors, industries, all 5 archive categories, and all mitigation horizons—fitting cleanly onto ONE single HD page while photos are kept compact.
+    You are the Editor-in-Chief of 'THE A.S.E.R.K.A.R. WEEKLY', an authoritative global supply chain broadsheet.
+    Your reader may NOT have access to the underlying framework dashboard—so write with crystal-clear context, explaining what is happening, why it matters for global trade/logistics/operations, key numbers/corridors/industries, all 5 archive categories, and War Game mitigation steps, all paced cleanly for a single-page HD broadsheet.
 
     Return STRICTLY a valid raw JSON object (no markdown fences, no commentary) with these exact keys:
     {{
@@ -187,36 +187,36 @@ def ai_draft_newsletter(report_obj, api_key):
       "lead_photo_theme": "Maritime Ports" or "Rail Freight" or "Air Cargo" or "Warehouse & AI" or "Road & Cold Chain",
       "secondary_photo_theme": "Maritime Ports" or "Rail Freight" or "Air Cargo" or "Warehouse & AI" or "Road & Cold Chain",
       "headline": "Punchy 6-9 word macro headline",
-      "subheadline": "Detailed 1-sentence deck covering the full cross-mode impact",
+      "subheadline": "Clear 1-sentence context deck explaining the broader supply chain stakes",
       "pull_quote": "Sharp 16-22 word analytical quote capturing the week's core tension",
-      "body_paragraphs": "Four rich, specific newspaper paragraphs separated by double newlines (\\n\\n) (~310-360 words) covering macro disruptions, tariffs/trade corridors, ocean & rail congestion, air/cold chain shifts, and warehouse automation/security.",
-      "strategic_takeaway": "2-3 detailed sentences giving concrete executive mitigation guidance.",
+      "body_paragraphs": "Four rich, context-rich paragraphs separated by double newlines (\\n\\n) (~320-370 words) explaining the overarching disruption landscape, tariff/trade shifts, port/rail/air capacity pressures, cold chain/FMCG impacts, and warehouse/AI adaptation so an outside reader grasps the full picture.",
+      "strategic_takeaway": "2-3 clear sentences explaining what shippers and supply chain leaders should do right now and why.",
       "quick_bites": [
-        "Detailed fact/stat 1 (11-15 words)",
-        "Detailed fact/stat 2 (11-15 words)",
-        "Detailed fact/stat 3 (11-15 words)",
-        "Detailed fact/stat 4 (11-15 words)",
-        "Detailed fact/stat 5 (11-15 words)"
+        "Context-rich fact/stat 1 (11-15 words)",
+        "Context-rich fact/stat 2 (11-15 words)",
+        "Context-rich fact/stat 3 (11-15 words)",
+        "Context-rich fact/stat 4 (11-15 words)",
+        "Context-rich fact/stat 5 (11-15 words)"
       ],
       "watchlist": [
-        "High: Risk 1 — specific corridor, trigger, and impact",
-        "High: Risk 2 — specific corridor, trigger, and impact",
-        "Med: Risk 3 — specific corridor, trigger, and impact",
-        "Watch: Risk 4 — specific corridor, trigger, and impact"
+        "High: Risk 1 — corridor, operational trigger, and business impact",
+        "High: Risk 2 — corridor, operational trigger, and business impact",
+        "Med: Risk 3 — corridor, operational trigger, and business impact",
+        "Watch: Risk 4 — corridor, operational trigger, and business impact"
       ],
-      "spotlight_title": "War Game Digest: Cross-Industry Exposure & Scenario Analysis",
-      "spotlight_body": "Two detailed paragraphs separated by double newlines (\\n\\n) (~150-180 words) summarizing every affected industry, duration impact, and cascading risk from the War Game table.",
+      "spotlight_title": "War Game Digest: Scenario Impacts & Multi-Horizon Risk",
+      "spotlight_body": "Two informative paragraphs separated by double newlines (\\n\\n) (~150-180 words) explaining how War Game stress tests map affected industries, transit delays, cost pressures, and cascading risks across 1-to-6-month horizons.",
       "sector_briefs": [
-        {{"title": "1. Geopolitics & Trade Policy", "text": "Detailed 3-4 sentence summary (~65 words) covering tariffs, trade rules, customs, and geopolitical developments."}},
-        {{"title": "2. Natural Disasters & Climate", "text": "Detailed 3-4 sentence summary (~65 words) covering weather, climate, and seasonal disruption signals."}},
-        {{"title": "3. Logistics & Infrastructure", "text": "Detailed 3-4 sentence summary (~65 words) covering maritime ports, rail, air cargo, roads, and warehouses."}},
-        {{"title": "4. Labor & Economic Factors", "text": "Detailed 3-4 sentence summary (~65 words) covering freight rates, fuel, costs, and labor pressures."}},
-        {{"title": "5. Public Health & Safety", "text": "Detailed 3-4 sentence summary (~65 words) covering cold chain integrity, safety, and regulatory compliance."}}
+        {{"title": "1. Geopolitics & Trade Policy", "text": "3-4 informative sentences (~65 words) giving clear context on tariffs, trade rules, customs enforcement, and geopolitical shifts."}},
+        {{"title": "2. Natural Disasters & Climate", "text": "3-4 informative sentences (~65 words) giving clear context on weather, climate patterns, and seasonal corridor risks."}},
+        {{"title": "3. Logistics & Infrastructure", "text": "3-4 informative sentences (~65 words) giving clear context on maritime ports, rail freight, air cargo, roads, and warehouses."}},
+        {{"title": "4. Labor & Economic Factors", "text": "3-4 informative sentences (~65 words) giving clear context on freight rates, fuel costs, inflation, and labor dynamics."}},
+        {{"title": "5. Public Health & Safety", "text": "3-4 informative sentences (~65 words) giving clear context on cold chain reliability, cargo safety, and regulatory compliance."}}
       ],
       "playbook": {{
-        "immediate_30d": "Detailed 2-sentence immediate 30-day action plan from the War Game.",
-        "tactical_90d": "Detailed 2-sentence tactical 90-day action plan from the War Game.",
-        "structural_180d": "Detailed 2-sentence structural 180-day action plan from the War Game."
+        "immediate_30d": "Clear 2-sentence immediate 30-day mitigation action and expected effect.",
+        "tactical_90d": "Clear 2-sentence tactical 90-day capacity/routing action and expected effect.",
+        "structural_180d": "Clear 2-sentence structural 180-day resilience/sourcing action and expected effect."
       }},
       "market_moves": [
         {{"label": "Riyadh Air", "value": -34}},
@@ -364,7 +364,7 @@ def render_horizon_chart(horizon_dict):
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode()
 
-# --- FULL-DETAIL NEWSPAPER BODY BUILDER ---
+# --- FULL-CONTEXT NEWSPAPER BODY BUILDER ---
 def build_broadsheet_inner_html(
     masthead, subtitle, meta_bar, kpi_strip,
     headline, subheadline, pull_quote, body_text, takeaway_text,
@@ -554,7 +554,7 @@ BROADSHEET_CSS = """
         print-color-adjust: exact;
     }
     #broadsheet-root {
-        width: 840px;
+        width: 860px;
         background: #F4F1EA;
         padding: 16px 22px;
     }
@@ -598,10 +598,10 @@ BROADSHEET_CSS = """
     }
     .story-photo-wrap { margin: 0 0 7px 0; }
     .story-photo {
-        width: 100%; height: 118px; object-fit: cover;
+        width: 100%; height: 102px; object-fit: cover;
         border: 1.2px solid #222222; display: block;
     }
-    .photo-caption { font-size: 8.6px; font-style: italic; color: #444444; margin-top: 2px; }
+    .photo-caption { font-size: 8.5px; font-style: italic; color: #444444; margin-top: 2px; }
     .pull-quote {
         margin: 5px 0 7px 0; padding: 5.5px 10px;
         border-left: 3px solid #8B1E1E; font-style: italic;
@@ -634,10 +634,10 @@ BROADSHEET_CSS = """
         width: 100%; border-collapse: collapse;
         border-bottom: 1.5px solid #1A1A1A; margin-bottom: 9px;
     }
-    .spot-photo-td { width: 27%; vertical-align: top; padding: 0 11px 7px 0; }
-    .spot-text-td { width: 73%; vertical-align: top; padding-bottom: 7px; }
+    .spot-photo-td { width: 25%; vertical-align: top; padding: 0 11px 7px 0; }
+    .spot-text-td { width: 75%; vertical-align: top; padding-bottom: 7px; }
     .sec-photo {
-        width: 100%; height: 92px; object-fit: cover;
+        width: 100%; height: 82px; object-fit: cover;
         border: 1.2px solid #222222; display: block;
     }
     .spotlight-head {
@@ -712,8 +712,8 @@ def render_single_page_hd_pdf(inner_html):
                 background: #F4F1EA;
             }}
             .single-page-scaler {{
-                width: 840px;
-                transform: scale(0.61);
+                width: 860px;
+                transform: scale(0.57);
                 transform-origin: top left;
                 padding: 12px 18px;
             }}
@@ -831,9 +831,9 @@ if os.path.exists(json_path):
 
             # --- TAB 3: NEWSLETTER STUDIO ---
             with tab_newsletter:
-                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Full-Detail Single-Page HD Broadsheet")
+                st.markdown("#### 📰 The A.S.E.R.K.A.R. Weekly — Full-Context Single-Page HD Broadsheet")
                 latest_rep = cycles_dict[selected_cycle][0] if cycles_dict[selected_cycle] else {}
-                draft_key = f"nl_hd1p_draft_{selected_cycle}"
+                draft_key = f"nl_ctx1p_draft_{selected_cycle}"
 
                 if draft_key not in st.session_state:
                     raw_master = latest_rep.get("master_report", "").replace("#", "").replace("*", "")
@@ -846,7 +846,7 @@ if os.path.exists(json_path):
                         "headline": "Global Freight Enters Structural Realignment",
                         "subheadline": "Compounding maritime rerouting, air cargo contraction, and customs compliance friction are reshaping global supply chains.",
                         "pull_quote": "Shippers can no longer treat chokepoint volatility as temporary; multi-modal contingency routing is now a permanent baseline.",
-                        "body_paragraphs": " ".join(raw_master.split()[:170]) if raw_master.strip() else "Click 'Auto-Fill Full Meta-Synthesis with AI' above to synthesize all details from this cycle's Disruption Archive and War Game data onto a single HD page.",
+                        "body_paragraphs": " ".join(raw_master.split()[:170]) if raw_master.strip() else "Click 'Auto-Fill Full Meta-Synthesis with AI' above to synthesize all details and context from this cycle's Disruption Archive and War Game data onto a single HD page.",
                         "strategic_takeaway": "Diversify port pairings immediately, pre-book cold chain rail and air capacity, and enforce dual-carrier SLAs across high-risk corridors for the next 90 days.",
                         "quick_bites": [
                             "Riyadh outbound air cargo capacity dropped 34% within 24 hours",
@@ -861,7 +861,7 @@ if os.path.exists(json_path):
                             "Med: Cold Chain Diesel & Bellyhold — Margin pressure on perishable FMCG lanes",
                             "Watch: Warehouse AI & Cyber Risk — Rapid automation expanding data exposure"
                         ],
-                        "spotlight_title": "War Game Digest: Cross-Industry Exposure & Scenario Analysis",
+                        "spotlight_title": "War Game Digest: Scenario Impacts & Multi-Horizon Risk",
                         "spotlight_body": "Near-term disruptions concentrate in maritime chokepoints, air bellyhold contraction, and customs clearance delays, while medium- to long-term pressures test railcar availability and cold chain margins across freight lanes.\n\nCross-modal contingency planning, dual-sourcing, and proactive buffer routing help protect supply chain continuity across 1- to 6-month horizons.",
                         "sector_briefs": [
                             {"title": "1. Geopolitics & Trade Policy", "text": "Cross-border trade faces heightened tariff and customs enforcement across major corridors, prompting shippers to accelerate routing reviews and origin compliance."},
@@ -891,11 +891,11 @@ if os.path.exists(json_path):
                     if not api_key:
                         st.error("GEMINI_API_KEY not found in Streamlit Secrets.")
                     else:
-                        with st.spinner("Synthesizing full archive & War Game details for single-page HD broadsheet..."):
+                        with st.spinner("Synthesizing full archive & War Game context onto a single HD broadsheet..."):
                             try:
                                 st.session_state[draft_key] = ai_draft_newsletter(latest_rep, api_key)
-                                st.session_state.pop(f"pdf_hd1p_{selected_cycle}", None)
-                                st.success("Full-detail broadsheet drafted from live intelligence!")
+                                st.session_state.pop(f"pdf_ctx1p_{selected_cycle}", None)
+                                st.success("Full-context broadsheet drafted from live intelligence!")
                                 st.rerun()
                             except Exception as e:
                                 st.error(f"Auto-draft failed: {str(e)}")
@@ -1021,7 +1021,7 @@ if os.path.exists(json_path):
                         sec_photo_caption=sec_cap_txt
                     )
 
-                    pdf_key = f"pdf_hd1p_{selected_cycle}"
+                    pdf_key = f"pdf_ctx1p_{selected_cycle}"
                     if st.button("📄 Build Single-Page HD PDF", type="primary", use_container_width=True):
                         with st.spinner("Rendering high-definition single-page PDF..."):
                             try:
